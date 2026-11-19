@@ -16,6 +16,8 @@ LINUX_DIR="$BASE_DIR/linux"
 
 if is_mac; then
   [ -d "$MAC_DIR" ] || ln -sf "$DOTFILES/helper-scripts/macos/" "$MAC_DIR"
-else
+elif [ -d "$DOTFILES/helper-scripts/linux" ]; then
   [ -d "$LINUX_DIR" ] || ln -sf "$DOTFILES/helper-scripts/linux/" "$LINUX_DIR"
+elif [ -L "$LINUX_DIR" ] && [ "$(readlink "$LINUX_DIR")" = "$DOTFILES/helper-scripts/linux/" ]; then
+  rm "$LINUX_DIR"
 fi

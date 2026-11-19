@@ -58,6 +58,10 @@ recommended to have the zsh module installed anyways:
 Running the installer scripts multiple times is safe. In most cases it will
 update the installed packages to the latest version.
 
+The Jcode installer links its configuration even when Jcode is already installed.
+The LazyVim installer preserves an existing Neovim configuration, but can link
+the managed configuration when only Neovim's data directory exists.
+
 ### OS Specific Notes
 
 #### macOS

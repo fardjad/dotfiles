@@ -9,6 +9,9 @@ readonly JCODE_REPOSITORY='https://github.com/fardjad/jcode.git'
 readonly JCODE_BRANCH='personalized'
 readonly JCODE_SOURCE_DIR="$HOME/.jcode/source"
 
+mkdir -p "$HOME/.jcode"
+link_file "./jcode.symlink/config.toml" "$HOME/.jcode/config.toml"
+
 if check_command jcode && [ "${JCODE_FORCE_INSTALL:-0}" != "1" ]; then
   info 'Jcode is already installed; skipping installation (set JCODE_FORCE_INSTALL=1 to override)'
   exit 0
@@ -45,5 +48,3 @@ fi
   just install-patched-version
   "$python_bin" tools/scripts/setup_assets.py
 )
-
-link_file "./jcode.symlink/config.toml" "$HOME/.jcode/config.toml"
