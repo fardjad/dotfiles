@@ -36,6 +36,7 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 - [gh](modules/gh.md)
 - [jq](modules/jq.md)
 - [just](modules/just.md)
+- `k9s`: installs the Homebrew formula.
 - [lazygit](modules/lazygit.md)
 - [mdfried](modules/mdfried.md)
 - [ripgrep](modules/ripgrep.md)
