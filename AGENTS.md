@@ -4,7 +4,11 @@
 
 This repository contains modular dotfiles for macOS, Ubuntu, WSL, and Codespaces. Keep changes small, focused, and safe to rerun. Preserve unrelated working-tree changes.
 
+Documentation is for humans and agents. Do not reference `AGENTS.md` from documentation; agent instructions may link to shared documentation.
+
 ## Installation modules
+
+See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for maintainer workflows and examples.
 
 - Each top-level module owns its installation in `<module>/install.sh`.
 - `script/setup` automatically discovers `install.sh` files within two directory levels. Do not edit the central setup runner merely to enroll a new top-level module.
@@ -33,6 +37,10 @@ This repository contains modular dotfiles for macOS, Ubuntu, WSL, and Codespaces
 - Store managed configuration in a `*.symlink` directory and link it into its destination with `link_file`.
 - Put shell setup in focused `*.zsh` files such as `path.zsh`, `init.zsh`, `aliases.zsh`, or `completion.zsh` when appropriate.
 - Do not overwrite user files directly. `link_file` preserves an existing destination as a `.backup` before linking.
+
+## Environment files
+
+- Never read, inspect, print, or place the contents of real `.env` files into model context. This includes all filename variants and nested files. Do not expose their contents in tool output, logs, diffs, or generated context. Applications and deterministic scripts may read them without exposing their contents.
 
 ## Commits
 
