@@ -1,0 +1,13 @@
+[lint]
+exclude = [
+  "lazyvim/config.symlink/lazy-lock.json",
+  "lazyvim/config.symlink/lazyvim.json",
+]
+zsh_files = ["zsh/zshrc.symlink"]
+
+[test]
+python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts"]
+shell_suites = ["script/test-module-setup.sh", "zsh/test-mise-startup.sh"]
+
+[test.environment]
+TEST_BREW_PREFIX = "/opt/dotfiles-test"
