@@ -55,6 +55,12 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 ## System configuration
 
 - [macos](modules/macos.md)
-- [macos-personal.optional](modules/macos-personal.optional.md) (not installed by bulk setup)
 - [helper-scripts](modules/helper-scripts.md)
 - [pkg-config](modules/pkg-config.md) (shell configuration only)
+
+## Optional modules
+
+Optional modules are excluded from bulk setup. Install one with `bash ~/.dotfiles/<module>/install.sh`, replacing `<module>` with its directory name.
+
+- [macos-personal.optional](modules/macos-personal.optional.md): personal tools and apps; macOS only.
+- `macos-work.optional`: work tools and apps; macOS only.

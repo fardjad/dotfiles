@@ -1,0 +1,8 @@
+tap "datadog-labs/pack" if OS.mac?
+tap "int128/kubelogin" if OS.mac?
+
+brew "datadog-labs/pack/pup" if OS.mac?
+brew "int128/kubelogin/kubelogin" if OS.mac?
+
+cask "lm-studio" if OS.mac?
+cask "slack" if OS.mac?
