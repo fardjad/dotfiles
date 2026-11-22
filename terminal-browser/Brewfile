@@ -1,0 +1,1 @@
+cask "terminal-browser" if OS.mac?

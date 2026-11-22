@@ -11,6 +11,7 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 - [tmux](modules/tmux.md)
 - [herdr](modules/herdr.md)
 - [ghostty](modules/ghostty.md)
+- `terminal-browser`: installs the Homebrew cask on macOS; skips other systems.
 
 ## Languages and runtimes
 
