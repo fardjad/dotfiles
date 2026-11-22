@@ -1,6 +1,6 @@
 # macos
 
-On macOS, this module installs a Homebrew bundle containing the `domt4/autoupdate` tap, `pinentry-mac`, AppCleaner, calibre, JetBrains Mono Nerd Font, Firefox Developer Edition, GitHub Desktop, Ghostty, IINA, Keka, LinearMouse, macFUSE, MeetingBar, OBS, Obsidian, Raycast, Rectangle, Visual Studio Code, and Zed. The installer skips non-macOS systems.
+On macOS, this module installs a Homebrew bundle containing the `domt4/autoupdate` tap, `pinentry-mac`, AppCleaner, calibre, JetBrains Mono Nerd Font, Firefox Developer Edition, GitHub Desktop, Ghostty, IINA, Karabiner Elements, Keka, LinearMouse, macFUSE, MeetingBar, OBS, Obsidian, Only Switch, Podman Desktop, Raycast, Rectangle, Visual Studio Code, and Zed. The installer skips non-macOS systems.
 
 The installer prints an optional `brew autoupdate` command; it does not enable automatic updates itself.
 

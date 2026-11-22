@@ -9,12 +9,15 @@ cask "github" if OS.mac?
 cask "ghostty" if OS.mac?
 cask "iina" if OS.mac?
 
+cask "karabiner-elements" if OS.mac?
 cask "keka" if OS.mac?
 cask "linearmouse" if OS.mac?
 cask "macfuse" if OS.mac?
 cask "meetingbar" if OS.mac?
 cask "obs" if OS.mac?
 cask "obsidian" if OS.mac?
+cask "only-switch" if OS.mac?
+cask "podman-desktop" if OS.mac?
 cask "raycast" if OS.mac?
 cask "rectangle" if OS.mac?
 cask "visual-studio-code" if OS.mac?
