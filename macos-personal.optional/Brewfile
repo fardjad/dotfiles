@@ -1,3 +1,4 @@
+cask "bitwarden" if OS.mac?
 cask "brave-browser" if OS.mac?
 cask "jdownloader" if OS.mac?
 cask "jellyfin-media-player" if OS.mac?
