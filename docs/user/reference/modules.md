@@ -42,6 +42,7 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 - [ripgrep](modules/ripgrep.md)
 - [rtk](modules/rtk.md)
 - [sfw](modules/sfw.md)
+- `tailscale`: installs the Homebrew CLI formula, separate from the optional macOS app.
 - [tlrc](modules/tlrc.md)
 
 ## Development environments
