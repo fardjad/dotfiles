@@ -75,6 +75,19 @@ mise_install_module() {
     link_file "$module_dir/mise.toml" "$config_link"
   fi
 
+  if [ "$module_name" = k8s ]; then
+    for legacy_name in kubectl helm kubectx; do
+      legacy_fragment="$mise_conf_d/$legacy_name.toml"
+      legacy_source="$DOTFILES/$legacy_name/mise.toml"
+      if [ -L "$legacy_fragment" ] && [ "$(readlink "$legacy_fragment")" = "$legacy_source" ]; then
+        rm "$legacy_fragment"
+        info "removed legacy mise fragment link: $legacy_fragment"
+      elif [ -e "$legacy_fragment" ] || [ -L "$legacy_fragment" ]; then
+        user "leaving unmanaged legacy mise config unchanged: $legacy_fragment; check for duplicate tools"
+      fi
+    done
+  fi
+
   local -a tools=()
   local tool_name
   while IFS= read -r tool_name; do

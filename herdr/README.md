@@ -2,19 +2,19 @@
 
 ## Plugins
 
-`plugins.toml` declares each plugin using only its Herdr `id` and GitHub `source`.
-Add a plugin by adding another `[[plugin]]` entry with those two fields. The
-installer checks that each installed manifest reports its declared ID. It also
-checks the built-in requirements for Annotate Full and the Sidebar executable;
-Annotate Lite may transition to Full. Other source conflicts are errors.
+`plugins.toml` declares each plugin by its Herdr `id` and GitHub `source`. Add
+plugins as `[[plugin]]` entries with those fields. The installer checks each
+installed manifest's ID and the built-in requirements for Annotate Full and
+the Sidebar executable. Annotate Lite may transition to Full; other source
+conflicts are errors.
 
 The installer passes `--yes` to Herdr, which runs upstream build hooks. Review
 and trust the declared sources before installing. Healthy installations are
 skipped, not updated. Missing or unhealthy installations are reinstalled and
-fully checked afterwards, including Annotate's TUI, whose build can fail
-without failing the install. Disabled plugins remain disabled. Malformed or
-inconsistent registry/list data, duplicate IDs and source conflicts stop setup.
-Do not run this alongside another plugin manager or manual plugin management.
+fully checked, including Annotate's TUI, whose build can fail without failing
+the install. Disabled plugins remain disabled. Malformed or inconsistent
+registry/list data, duplicate IDs, and source conflicts stop setup. Do not run
+this alongside another plugin manager or manual plugin management.
 
 Sidebar settings, including docking, are managed by Sidebar/the plugin and
 configured through its UI or plugin configuration. This installer does not
@@ -33,11 +33,11 @@ with Python 3.11 or newer. Its isolated tests run with
 
 ## Shortcuts
 
-`config.toml` leaves Herdr's built-in key settings untouched, so built-in
-defaults are inherited. The default prefix is `Ctrl+B`; `prefix` below means
-that prefix. Inspect the full defaults with `herdr --default-config`. After
-editing the config, validate it with `herdr config check` and apply it to a
-running server with `herdr server reload-config`.
+`config.toml` inherits Herdr's built-in key settings. The default prefix is
+`Ctrl+B`; `prefix` below means that prefix. Inspect the full defaults with
+`herdr --default-config`. After editing the config, validate it with
+`herdr config check` and apply it to a running server with
+`herdr server reload-config`.
 
 The plugin shortcuts are:
 

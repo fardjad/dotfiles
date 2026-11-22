@@ -22,6 +22,7 @@ if [ "${JCODE_FORCE_INSTALL:-0}" = "1" ]; then
 fi
 
 bash "$DOTFILES/python/install.sh"
+bash "$DOTFILES/bun/install.sh"
 python_bin="$(mise -C "$DOTFILES/python" which python3 --tool python)"
 [ -x "$python_bin" ] || fail 'mise did not provide Python'
 export PATH="$(dirname "$python_bin"):$PATH"

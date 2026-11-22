@@ -1,6 +1,9 @@
 # shortcut to this dotfiles path is $DOTFILES
 export DOTFILES="$(readlink -f $(dirname $(readlink -f $(print -P %N)))/..)"
 
+# Keep the first occurrence when PATH or its tied array is updated.
+typeset -U PATH path
+
 # Linux
 [ -d /home/linuxbrew/.linuxbrew ] && eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
 # macOS on Apple Silicon
@@ -11,7 +14,10 @@ mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 
 if command -v mise &> /dev/null; then
-  eval "$(mise activate zsh)"
+  if [[ -n "${__MISE_DIFF:-}" ]]; then
+    eval "$(MISE_SHELL=zsh command mise deactivate)"
+  fi
+  eval "$(command mise activate zsh --shims)"
 fi
 
 export ZSH_DISABLE_COMPFIX="true"
@@ -61,3 +67,8 @@ for file in ${(M)config_files:#*/completion.zsh}; do
 done
 
 unset config_files
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/far/.lmstudio/bin"
+# End of LM Studio CLI section
+

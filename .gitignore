@@ -194,3 +194,4 @@ dist
 vim/vim.symlink/plugged
 tmux/tmux.symlink/plugins
 herdr/__pycache__/
+/site/

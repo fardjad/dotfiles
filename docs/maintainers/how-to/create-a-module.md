@@ -1,0 +1,97 @@
+# Create a module
+
+Use this guide to add an installable top-level module for macOS and Ubuntu, including WSL and Codespaces. Check the [setup runner](https://github.com/fardjad/dotfiles/blob/master/script/setup) and [shared helpers](https://github.com/fardjad/dotfiles/blob/master/script/bootstrap.bash) for current behavior. Existing installers are examples, not necessarily conventions.
+
+## Choose a home and an installer
+
+Choose a short top-level directory name for the software or configuration it owns. Group related tools and avoid declaring a tool in multiple modules. Include only the files needed:
+
+```text
+example/
+  install.sh
+  mise.toml             # mise-managed tools, if needed
+  Brewfile              # Homebrew-managed packages, if needed
+  config.symlink/       # managed configuration, if needed
+  path.zsh              # shell integration, if needed
+```
+
+Create `example/install.sh` with this working starting point:
+
+```bash
+#!/usr/bin/env bash
+
+set -e
+
+cd "$(dirname "$0")"
+source "../script/bootstrap.bash"
+```
+
+Change directory before sourcing bootstrap, which captures the module directory for relative symlink sources. Call mise and Brew helpers from the module directory; return there first if an earlier step changed directories.
+
+Make the installer executable with `chmod +x example/install.sh` and commit the executable bit. Setup discovers `install.sh` files at most two directory levels below the repository root; no registration is needed. It runs each path with `bash -c` and stdin from `/dev/null`, so installers must be executable and noninteractive. Avoid paths requiring shell quoting. Setup excludes `*.optional/install.sh`; name the directory `example.optional` to run its installer only explicitly. For a direct run, use `./example/install.sh` or `bash example/install.sh` (substituting the optional directory name when applicable).
+
+Optional installer discovery does not disable shell loading: a top-level `.optional` directory's `*.zsh` files remain eligible. Zsh filters out directories matching `*.disable*`.
+
+## Select an installation source
+
+Prefer mise for versioned CLI tools and runtimes. Declare them in the owning module's `mise.toml` and call `mise_install_module` without arguments from that directory. For example, the [Node module](https://github.com/fardjad/dotfiles/blob/master/nodejs/mise.toml) uses:
+
+```toml
+[tools]
+node = "lts"
+```
+
+The module config determines tools and versions. Keep non-declarative post-install steps in the installer and shell integration in `*.zsh` files. Mise is a user-installed prerequisite; `mise_install_module` checks that it is on `PATH`. Setup checks Git, curl, Bash and sudo, and may install Homebrew on Codespaces if missing.
+
+Prefer a mise core backend. Before choosing any backend, verify release asset names, archive layout and executable paths for the intended platforms, including macOS and Linux on arm64 and x64 where applicable. Use a third-party backend or tool repository only if maintained by the software's author or maintainer. Guard platform-specific steps and document limitations. The [Kubernetes configuration](https://github.com/fardjad/dotfiles/blob/master/k8s/mise.toml) demonstrates platform-specific URLs and aliases; verify new assets independently.
+
+Use Homebrew for casks, taps, shell or system integration, and packages without a suitable, trustworthy mise backend or compatible asset. Put Brew-managed packages in the owning module's `Brewfile` and call `brew_bundle_install` from that directory. A module can use both managers for different packages, as [golang](https://github.com/fardjad/dotfiles/blob/master/golang/install.sh) does, but must not declare the same package in mise. Homebrew is a prerequisite outside the Codespaces bootstrap exception.
+
+See the [helper reference](../reference/installer-helpers.md) for mise fragment paths, tool discovery and migration behavior. Never overwrite or symlink the user's global mise `config.toml`.
+
+## Add configuration and shell integration
+
+Store managed configuration in a `*.symlink` directory. Create the destination parent and call `link_file` with a source relative to the module directory and an explicit destination:
+
+```bash
+mkdir -p "$HOME/.config"
+link_file "./config.symlink" "$HOME/.config/example"
+```
+
+Check that the source and any individual files named in calls exist. See the [helper reference](../reference/installer-helpers.md) for backup and dangling-link behavior. To leave all existing configuration untouched, including dangling symlinks, check `-e` **or** `-L` before calling `link_file`, as [LazyVim](https://github.com/fardjad/dotfiles/blob/master/lazyvim/install.sh) does.
+
+Put shell setup in focused files such as `path.zsh`, `init.zsh`, `aliases.zsh` and `completion.zsh`. [zshrc](https://github.com/fardjad/dotfiles/blob/master/zsh/zshrc.symlink) loads top-level module `*.zsh` files, excluding `node_modules`, `script` and disabled directories. It loads `path.zsh` first, other files next, and `completion.zsh` after `compinit`. Mise shims select versions but do not apply environment variables or directory-change hooks. Use `mise exec -- <command>` for the full mise environment, and `mise reshim` after installing global executables outside mise when needed.
+
+For a configurable global-executable root, use the active mise installation and add only its `bin` directory to `PATH`. See [Bun's path setup](https://github.com/fardjad/dotfiles/blob/master/bun/path.zsh) for the guarded `mise where` pattern; do not create a separate legacy root.
+
+## Use the shared helpers safely
+
+See [Use installer helpers](use-installer-helpers.md) for examples and the [helper reference](../reference/installer-helpers.md) for contracts and side effects. Use `remote_bash_install` for remote shell installers.
+
+Check for an existing command or directory before an imperative install and explain skipped work. Keep independent configuration steps independent: [Jcode](https://github.com/fardjad/dotfiles/blob/master/jcode/install.sh) links configuration before skipping an installed binary. Make reruns safe and preserve user-owned files. `set -e` does not expose every pipeline failure.
+
+## Validate and document the change
+
+Use `just --list` for repository checks. `just format-check` and `just lint` check a filtered working-tree snapshot; `just check` runs both. `just format` applies formatting, and `just fix` applies supported lint fixes before formatting. The image definition, runner, tests, and repository-specific paths are in `superlinter/`; configure exclusions and test suites in `superlinter/config.toml`.
+
+The Super-Linter-based image formats Markdown, JSON, JSONC, YAML, shell, Python, Lua, and TOML. Linting includes ShellCheck, native Zsh syntax, Ruff, luacheck, JSON and JSONC validation, markdownlint, yamllint, actionlint, offline zizmor, Hadolint, conflict-marker and executable-bit checks, Gitleaks, codespell, and TOML syntax validation.
+Gitleaks scans the snapshot, not Git history or excluded files; zizmor skips online-only audits. Lint findings and spelling suggestions are not all automatically fixable. `shfmt` does not support every valid Zsh construct and may reject a file that passes `zsh -n`.
+
+`just test` runs the isolated Python, module, and Zsh/mise startup suites in the image. The startup test uses mise and antidote with an isolated Homebrew prefix; `just test-startup` separately checks the host installation and requires Zsh, mise, Homebrew, and antidote. `just docs-check` runs the strict Zensical build in the image.
+
+Checks require Git, Python 3.11 or later, Just, and a running Docker or Podman engine. The runner detects either; set `CONTAINER_RUNTIME` to choose one explicitly. The first run builds the image and downloads dependencies. `just build-linter-image` refreshes the latest base image and tools; regular checks reuse the existing image.
+Versions are not pinned, so rebuilds may produce different results. The image runs as `linux/amd64`; on ARM64, use Rosetta where available. Gitleaks may crash under QEMU emulation.
+
+Lint and format snapshots include maintained LazyVim files but exclude its generated lockfile and LazyVim-managed metadata, as listed in `superlinter/config.toml`. All snapshots exclude Git-ignored untracked files, symlinks, and `.env`-prefixed files. Fixes are copied back only for files that have not changed since the snapshot.
+Install the replacement pre-commit hook with `just install-hooks`; this sets the repository's local `core.hooksPath`.
+
+1. Run `bash -n` on `example/install.sh` and other changed shell scripts. Check the `Brewfile`, local `mise.toml`, symlink sources, referenced commands and URLs, platform guards, and executable bit.
+2. Run focused tests for the changed behavior. Add regression coverage for uncovered bugs and uncertain edges where useful, including first and repeat runs, existing user configuration, and dangling links where relevant. Use temporary homes and stub commands or isolate external state; tests must not install packages or overwrite the real home. [script/test-module-setup.sh](https://github.com/fardjad/dotfiles/blob/master/script/test-module-setup.sh) demonstrates this. Unset inherited mise and XDG config paths so its temporary homes isolate mise configuration:
+
+   ```bash
+   env -u MISE_CONFIG_DIR -u XDG_CONFIG_HOME bash script/test-module-setup.sh
+   ```
+
+   For Zsh/mise startup changes, [zsh/test-mise-startup.sh](https://github.com/fardjad/dotfiles/blob/master/zsh/test-mise-startup.sh) uses a temporary home and requires local `mise`, `zsh` and Homebrew/antidote.
+3. Run a targeted installer only when its installation, network, configuration and privilege effects are intended. Do not run `script/setup` for routine validation: it can install or upgrade software across all non-optional modules.
+4. Update user-facing documentation with installations, optional status, prerequisites, platform limitations, configuration destinations, side effects, and any relevant manual steps and rerun behavior.

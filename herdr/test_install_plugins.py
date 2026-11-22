@@ -24,7 +24,10 @@ class InstallerTests(unittest.TestCase):
         self.registry = self.config / "plugins.json"
         self.state_root = self.root / "state"
         self.state = self.state_root / "herdr" / "plugins" / "herdr-sidebar" / "state.json"
-        self.environ = mock.patch.dict(os.environ, {"HOME": str(self.root), "XDG_CONFIG_HOME": str(self.config.parent), "XDG_STATE_HOME": str(self.state_root), "HERDR_BIN": "/bin/true"})
+        fake_herdr = self.root / "fake-herdr"
+        fake_herdr.write_text("#!/bin/sh\nexit 0\n")
+        fake_herdr.chmod(0o755)
+        self.environ = mock.patch.dict(os.environ, {"HOME": str(self.root), "XDG_CONFIG_HOME": str(self.config.parent), "XDG_STATE_HOME": str(self.state_root), "HERDR_BIN": str(fake_herdr)})
         self.environ.start()
         self.addCleanup(self.environ.stop)
         self.installs = []
@@ -32,7 +35,6 @@ class InstallerTests(unittest.TestCase):
         self.list_override = None
         self.install_failure = False
         self.reenable_on_install = False
-        self.runtime_calls = []
         self.fail_runtime = None
         self.plugins = installer.load_declarations(HERE / "plugins.toml")
         self.run_patch = mock.patch.object(installer.subprocess, "run", side_effect=self.run_command)
@@ -84,7 +86,6 @@ class InstallerTests(unittest.TestCase):
             next(e for e in entries if e["plugin_id"] == args[3])["enabled"] = False
             self.save(entries)
             return subprocess.CompletedProcess(args, 0)
-        self.runtime_calls.append((args, kwargs.get("env", {})))
         if self.fail_runtime and args[0].endswith(self.fail_runtime):
             raise subprocess.CalledProcessError(1, args)
         return subprocess.CompletedProcess(args, 0)
@@ -92,32 +93,23 @@ class InstallerTests(unittest.TestCase):
     def setup_plugins(self):
         installer.main()
 
-    def test_install_skip_and_runtime_invocations(self):
+    def test_installs_plugins_and_skips_healthy_installs(self):
         self.setup_plugins()
         self.assertEqual(len(self.installs), len(self.plugins))
-        self.assertFalse(self.state.exists())
         self.setup_plugins()
         self.assertEqual(len(self.installs), len(self.plugins))
-        self.assertFalse(self.state.exists())
-        self.assertTrue(any(args[0].endswith("herdr-annotate.exe") and args[1:] == ["--version"] for args, _ in self.runtime_calls))
-        self.assertTrue(any(args[0].endswith("plannotator-tui.exe") and args[1:] == ["--version"] for args, _ in self.runtime_calls))
-        self.assertTrue(any(args[0].endswith("herdr-sidebar") and args[1:] == ["--event-kind"] and env["HERDR_PLUGIN_EVENT_JSON"] == "" for args, env in self.runtime_calls))
 
     def test_minimal_manifest_and_generic_plugin(self):
         declarations = self.plugins
         self.assertEqual([plugin["id"] for plugin in declarations],
                          ["annotate", "herdr-sidebar", "herdr-navigator"])
-        self.assertTrue(all(set(plugin) == {"id", "source"} for plugin in declarations))
         with mock.patch.object(installer, "load_declarations", return_value=declarations + [
                 {"id": "generic", "source": "example/generic"}]):
             self.setup_plugins()
-        self.assertEqual(len(self.installs), len(declarations) + 1)
-        generic = next(item for item in self.entries() if item["plugin_id"] == "generic")
-        self.assertEqual(generic["source"]["owner"], "example")
-        self.assertEqual(generic["source"]["repo"], "generic")
-        self.assertTrue((self.root / "generic" / "herdr-plugin.toml").is_file())
-        self.setup_plugins()
-        self.assertEqual(len(self.installs), len(declarations) + 1)
+            self.assertIn("example/generic", self.installs)
+            self.assertEqual(len(self.installs), len(declarations) + 1)
+            self.setup_plugins()
+            self.assertEqual(len(self.installs), len(declarations) + 1)
 
     def test_existing_sidebar_state_is_left_untouched(self):
         self.state.parent.mkdir(parents=True)

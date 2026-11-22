@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -e
+
 mkdir -p ~/Library/LaunchAgents
 
 # Adopted from https://www.1password.dev/ssh/agent/compatibility#configure-ssh_auth_sock-globally-for-every-client
@@ -15,11 +17,17 @@ cat << EOF > ~/Library/LaunchAgents/com.bitwarden.SSH_AUTH_SOCK.plist
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>/bin/ln -sf \$HOME/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock \$SSH_AUTH_SOCK</string>
+    <string>/bin/ln -sf "\$HOME/.bitwarden-ssh-agent.sock" "\$SSH_AUTH_SOCK"</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
 </dict>
 </plist>
 EOF
-launchctl load -w ~/Library/LaunchAgents/com.bitwarden.SSH_AUTH_SOCK.plist
+domain="gui/$(id -u)"
+label="com.bitwarden.SSH_AUTH_SOCK"
+if launchctl print "$domain/$label" >/dev/null 2>&1; then
+  launchctl bootout "$domain/$label"
+fi
+launchctl enable "$domain/$label"
+launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"

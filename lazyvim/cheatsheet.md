@@ -36,13 +36,10 @@ own. If Prettier finds no changes, it reports that the buffer is already
 formatted. The command reports an error when neither Bun nor Node.js is
 installed.
 
-Shell buffers use shfmt, which the plugin installs through Go when it is
-missing. Dockerfiles use dockerfmt. Shell and Dockerfile formatting require the
-complete buffer and do not support ranges.
-
-TOML buffers use Taplo, which the plugin installs through Cargo when Rust is
-available. TOML formatting requires the complete buffer and does not support
-ranges.
+Shell buffers use shfmt, which the plugin installs through Go when missing.
+Dockerfiles use dockerfmt. TOML buffers use Taplo, which the plugin installs
+through Cargo when Rust is available. These formatters require the complete
+buffer and do not support ranges.
 
 ## Pane resizing
 
@@ -93,9 +90,9 @@ In lazygit, select a file and press `Space` to stage or unstage it. Press
 Number-prefixed terminals are independent. Repeating the same numbered shortcut
 returns to that terminal.
 
-To close only a terminal window or split without ending its process, use
-`Ctrl-w c` or `:close`. To replace a terminal in one window while it remains
-open elsewhere, focus that window, open `,,`, and select another buffer with
+To close a terminal window or split without ending its process, use `Ctrl-w c`
+or `:close`. To replace a terminal in one window while it remains open
+elsewhere, focus that window, open `,,`, and select another buffer with
 `Enter`. Do not use `Ctrl-x` or `dd` in `,,` for this: they delete the selected
 buffer and may stop its terminal process.
 

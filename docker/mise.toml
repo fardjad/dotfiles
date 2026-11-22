@@ -1,0 +1,17 @@
+[tool_alias]
+docker = "aqua:docker/cli"
+docker-compose = "github:docker/compose"
+docker-buildx = "github:docker/buildx"
+
+[tools.docker]
+version = "latest"
+
+[tools.docker-compose]
+version = "latest"
+asset_pattern = 'docker-compose-{{os(macos="darwin")}}-{{arch(x64="x86_64", arm64="aarch64")}}'
+bin = "docker-compose"
+
+[tools.docker-buildx]
+version = "latest"
+asset_pattern = 'buildx-v{{version}}.{{os(macos="darwin")}}-{{arch(x64="amd64")}}'
+bin = "docker-buildx"
