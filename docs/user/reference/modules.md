@@ -8,7 +8,6 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 - [zsh](modules/zsh.md)
 - [atuin](modules/atuin.md)
 - [starship](modules/starship.md)
-- [tmux](modules/tmux.md)
 - [herdr](modules/herdr.md)
 - [ghostty](modules/ghostty.md)
 - [terminal-browser](modules/terminal-browser.md)

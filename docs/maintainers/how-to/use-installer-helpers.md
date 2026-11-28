@@ -28,7 +28,7 @@ Use constant messages: the message helpers treat their argument as a `printf` fo
 Put packages in the module's `Brewfile`:
 
 ```ruby
-brew "tmux"
+brew "jq"
 ```
 
 Call the helper from that directory:

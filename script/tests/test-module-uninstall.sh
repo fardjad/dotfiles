@@ -8,18 +8,38 @@ trap 'rm -rf "$test_dir"' EXIT
 
 # Copy only the modules under test, so installers and symlink targets are isolated.
 fixture="$test_dir/dotfiles"
-mkdir -p "$fixture/script" "$fixture/tmux/tmux.symlink/plugins/tpm" "$fixture/zsh" \
+mkdir -p "$fixture/script" "$fixture/sample/config/plugins" "$fixture/zsh" \
   "$test_dir/bin" "$test_dir/brew/share/antidote"
 cp "$repo_dir/script/bootstrap.bash" "$repo_dir/script/module-integration" "$fixture/script/"
 cp -R "$repo_dir/starship" "$repo_dir/pkg-config" "$fixture/"
-cp "$repo_dir/tmux/install.sh" "$repo_dir/tmux/uninstall.sh" "$repo_dir/tmux/Brewfile" \
-  "$repo_dir/tmux/tmux.conf.symlink" "$fixture/tmux/"
 for module in macos macos-personal.optional macos-work.optional terminal-browser; do
   mkdir -p "$fixture/$module"
   cp "$repo_dir/$module/install.sh" "$fixture/$module/"
 done
 cp "$repo_dir/zsh/zshrc.symlink" "$fixture/zsh/"
-printf 'plugin data\n' > "$fixture/tmux/tmux.symlink/plugins/tpm/user-data"
+printf 'plugin data\n' > "$fixture/sample/config/plugins/user-data"
+printf 'sample config\n' > "$fixture/sample/config.conf"
+printf 'brew "sample-tool"\n' > "$fixture/sample/Brewfile"
+cat > "$fixture/sample/install.sh" <<'EOF'
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+module_enable
+brew_bundle_install
+link_file ./config "$HOME/.sample"
+link_file ./config.conf "$HOME/.sample.conf"
+EOF
+cat > "$fixture/sample/uninstall.sh" <<'EOF'
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+module_disable
+unlink_managed "$MODULE_DIR/config" "$HOME/.sample"
+unlink_managed "$MODULE_DIR/config.conf" "$HOME/.sample.conf"
+uninstall_brew
+EOF
 printf 'antidote() { :; }\n' > "$test_dir/brew/share/antidote/antidote.zsh"
 printf 'export DOTFILES_MODULE_PROBE=loaded\n' > "$fixture/pkg-config/probe.zsh"
 
@@ -77,7 +97,7 @@ case "${1:-}" in
   bundle)
     [ "${2:-}" = install ] || exit 1
     [ "${FAKE_BREW_BUNDLE_FAIL:-}" != 1 ] || exit 1
-    printf 'installed\n' > "$FAKE_PACKAGES/brew-tmux"
+    printf 'installed\n' > "$FAKE_PACKAGES/brew-sample-tool"
     ;;
   list)
     shift
@@ -85,11 +105,11 @@ case "${1:-}" in
       --formula)
         shift
         if [ "${1:-}" = --full-name ]; then shift; fi
-        if [ "${1:-}" = tmux ]; then
-          [ -f "$FAKE_PACKAGES/brew-tmux" ]
+        if [ "${1:-}" = sample-tool ]; then
+          [ -f "$FAKE_PACKAGES/brew-sample-tool" ]
         elif [ "$#" -eq 0 ]; then
-          if [ -f "$FAKE_PACKAGES/brew-tmux" ] || [ -f "$FAKE_PACKAGES/brew-tmux-older" ]; then
-            printf 'tmux\n'
+          if [ -f "$FAKE_PACKAGES/brew-sample-tool" ] || [ -f "$FAKE_PACKAGES/brew-sample-tool-older" ]; then
+            printf 'sample-tool\n'
           fi
           [ ! -f "$FAKE_PACKAGES/brew-jq" ] || printf 'jq\n'
           if [ -f "$FAKE_PACKAGES/brew-shared-test" ] || [ -f "$FAKE_PACKAGES/brew-shared-test-older" ]; then
@@ -112,11 +132,11 @@ case "${1:-}" in
     [ "${HOMEBREW_NO_AUTOREMOVE:-}" = 1 ] || exit 1
     [ "${HOMEBREW_NO_INSTALL_CLEANUP:-}" = 1 ] || exit 1
     case "$*" in
-      'uninstall --formula tmux')
-        if [ -f "$FAKE_PACKAGES/brew-tmux" ]; then
-          rm "$FAKE_PACKAGES/brew-tmux"
+      'uninstall --formula sample-tool')
+        if [ -f "$FAKE_PACKAGES/brew-sample-tool" ]; then
+          rm "$FAKE_PACKAGES/brew-sample-tool"
         else
-          rm -f "$FAKE_PACKAGES/brew-tmux-older"
+          rm -f "$FAKE_PACKAGES/brew-sample-tool-older"
         fi
         ;;
       'uninstall --formula jq')
@@ -167,7 +187,7 @@ new_home() {
 # Upstream pipeline failures are reported without changing the caller's options.
 new_home pipeline-failures
 if FAKE_BREW_BUNDLE_FAIL=1 bash -c '
-  cd "$1/tmux"
+  cd "$1/sample"
   source ../script/bootstrap.bash
   set +o pipefail
   if brew_bundle_install; then exit 1; fi
@@ -176,11 +196,11 @@ if FAKE_BREW_BUNDLE_FAIL=1 bash -c '
   printf 'brew pipeline failure or shell option was not handled\n' >&2
   exit 1
 fi
-if bash -c 'cd "$1/tmux"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
+if bash -c 'cd "$1/sample"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
   printf 'failed download was reported as successful\n' >&2
   exit 1
 fi
-if FAKE_CURL_SCRIPT=fail bash -c 'cd "$1/tmux"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
+if FAKE_CURL_SCRIPT=fail bash -c 'cd "$1/sample"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
   printf 'failed remote script was reported as successful\n' >&2
   exit 1
 fi
@@ -490,36 +510,36 @@ bash "$fixture/partial/uninstall.sh"
 # Brew removes the declared formula, not shared dependencies or user data.
 new_home brew-roundtrip
 printf 'shared dependency\n' > "$FAKE_PACKAGES/brew-shared"
-bash "$fixture/tmux/install.sh"
-[ -f "$FAKE_PACKAGES/brew-tmux" ]
-[ "$(readlink "$HOME/.tmux")" = "$fixture/tmux/tmux.symlink" ]
-bash "$fixture/tmux/uninstall.sh"
-[ ! -e "$FAKE_PACKAGES/brew-tmux" ]
+bash "$fixture/sample/install.sh"
+[ -f "$FAKE_PACKAGES/brew-sample-tool" ]
+[ "$(readlink "$HOME/.sample")" = "$fixture/sample/config" ]
+bash "$fixture/sample/uninstall.sh"
+[ ! -e "$FAKE_PACKAGES/brew-sample-tool" ]
 [ "$(cat "$FAKE_PACKAGES/brew-shared")" = 'shared dependency' ]
-[ "$(cat "$fixture/tmux/tmux.symlink/plugins/tpm/user-data")" = 'plugin data' ]
-[ ! -L "$HOME/.tmux" ]
-[ ! -L "$HOME/.tmux.conf" ]
-bash "$fixture/tmux/uninstall.sh"
+[ "$(cat "$fixture/sample/config/plugins/user-data")" = 'plugin data' ]
+[ ! -L "$HOME/.sample" ]
+[ ! -L "$HOME/.sample.conf" ]
+bash "$fixture/sample/uninstall.sh"
 
 # A failed second formula is retryable without uninstalling an older keg of
 # the formula already removed successfully in the first attempt.
 new_home brew-partial
-printf '\nbrew "jq"\n' >> "$fixture/tmux/Brewfile"
-printf 'latest\n' > "$FAKE_PACKAGES/brew-tmux"
-printf 'older\n' > "$FAKE_PACKAGES/brew-tmux-older"
+printf '\nbrew "jq"\n' >> "$fixture/sample/Brewfile"
+printf 'latest\n' > "$FAKE_PACKAGES/brew-sample-tool"
+printf 'older\n' > "$FAKE_PACKAGES/brew-sample-tool-older"
 printf 'installed\n' > "$FAKE_PACKAGES/brew-jq"
-if FAKE_BREW_FAIL_JQ=1 bash "$fixture/tmux/uninstall.sh"; then
+if FAKE_BREW_FAIL_JQ=1 bash "$fixture/sample/uninstall.sh"; then
   printf 'partial Brew failure was not reported\n' >&2
   exit 1
 fi
-[ ! -e "$FAKE_PACKAGES/brew-tmux" ]
-[ -f "$FAKE_PACKAGES/brew-tmux-older" ]
+[ ! -e "$FAKE_PACKAGES/brew-sample-tool" ]
+[ -f "$FAKE_PACKAGES/brew-sample-tool-older" ]
 [ -f "$FAKE_PACKAGES/brew-jq" ]
-bash "$fixture/tmux/uninstall.sh"
-[ -f "$FAKE_PACKAGES/brew-tmux-older" ]
+bash "$fixture/sample/uninstall.sh"
+[ -f "$FAKE_PACKAGES/brew-sample-tool-older" ]
 [ ! -e "$FAKE_PACKAGES/brew-jq" ]
-bash "$fixture/tmux/uninstall.sh"
-[ -f "$FAKE_PACKAGES/brew-tmux-older" ]
+bash "$fixture/sample/uninstall.sh"
+[ -f "$FAKE_PACKAGES/brew-sample-tool-older" ]
 
 # Shared formula ownership passes to the last module; retries must not remove
 # the remaining older keg after that module uninstalls the current one.
