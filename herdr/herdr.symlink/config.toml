@@ -14,6 +14,7 @@ panel_bg = "black"
 [terminal]
 # Matches -c "#{pane_current_path}" on every split, window, and session
 new_cwd = "follow"
+kitty_graphics = true
 
 [[keys.command]]
 key = "prefix+a"
@@ -109,6 +110,3 @@ tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
 # the basename of the pane cwd. This is what Hyprland shows in the group bar,
 # and it resolves on the server so remote sessions name the remote host.
 window_title = "{hostname}: {workspace}"
-
-[experimental]
-kitty_graphics = true
