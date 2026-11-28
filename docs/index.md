@@ -1,6 +1,6 @@
 # Fardjad's dotfiles
 
-Modular dotfiles for macOS, Ubuntu, WSL, and Codespaces.
+Modular dotfiles for macOS, Ubuntu, [WSL](https://learn.microsoft.com/en-us/windows/wsl/), and [Codespaces](https://github.com/features/codespaces).
 
 ## Users
 
@@ -8,7 +8,7 @@ Modular dotfiles for macOS, Ubuntu, WSL, and Codespaces.
 - [Module catalog](user/reference/modules.md)
 - [Module configuration](user/reference/configuration.md)
 - [Herdr plugins and shortcuts](user/reference/herdr-plugins.md)
-- [LazyVim customizations](user/reference/lazyvim-customizations.md) and [cheatsheet](user/reference/lazyvim-cheatsheet.md)
+- [LazyVim customizations and shortcuts](user/reference/lazyvim-customizations.md)
 
 ## Maintainers
 

@@ -10,7 +10,7 @@ The [GitHub Pages site](https://fardjad.github.io/dotfiles/) is available after 
 - [Module catalog and caveats](docs/user/reference/modules.md)
 - [Module configuration](docs/user/reference/configuration.md)
 - [Herdr configuration and plugins](herdr/README.md)
-- [LazyVim customizations](lazyvim/customizations.md) and [cheatsheet](lazyvim/cheatsheet.md)
+- [LazyVim customizations and shortcuts](lazyvim/customizations.md)
 - [Create or update a module](docs/maintainers/how-to/create-a-module.md) (maintainers)
 - [Run maintainer checks](docs/maintainers/how-to/create-a-module.md#validate-and-document-the-change)
 - [Use installer helpers](docs/maintainers/how-to/use-installer-helpers.md) (maintainers)
