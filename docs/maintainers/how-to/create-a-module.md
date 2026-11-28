@@ -93,12 +93,12 @@ Check for an existing command or directory before an imperative install and expl
 
 ## Validate and document the change
 
-Use `just --list` for repository checks. `just format-check` and `just lint` check a filtered working-tree snapshot; `just check` runs both. `just format` applies formatting, and `just fix` applies supported lint fixes before formatting. The image definition, runner, tests, and repository-specific paths are in `superlinter/`; configure exclusions and test suites in `superlinter/config.toml`.
+Use `just --list` for repository checks. `just format-check` and `just lint` check a filtered working-tree snapshot; `just check` runs both. `just format` applies formatting, and `just fix` applies supported lint fixes before formatting. The image definition, runner, tests, and repository-specific settings are in `superlinter/`; configure exclusions and additional Zsh files in `superlinter/config.toml`.
 
 The Super-Linter-based image formats Markdown, JSON, JSONC, YAML, shell, Python, Lua, and TOML. Linting includes ShellCheck, native Zsh syntax, Ruff, luacheck, JSON and JSONC validation, markdownlint, yamllint, actionlint, offline zizmor, Hadolint, conflict-marker and executable-bit checks, Gitleaks, codespell, and TOML syntax validation.
 Gitleaks scans the snapshot, not Git history or excluded files; zizmor skips online-only audits. Lint findings and spelling suggestions are not all automatically fixable. `shfmt` does not support every valid Zsh construct and may reject a file that passes `zsh -n`.
 
-`just test` runs the isolated Python, module, and Zsh/mise startup suites in the image. The startup test uses mise and antidote with an isolated Homebrew prefix; `just test-startup` separately checks the host installation and requires Zsh, mise, Homebrew, and antidote. `just docs-check` runs the strict Zensical build in the image.
+`just test` discovers Python files named `test*.py` or `*_test.py` and shell scripts named `test*.sh` or `*_test.sh` throughout the snapshot. Name only isolated test suites this way; installers are not tests. The Zsh startup test uses mise and antidote with an isolated Homebrew prefix; `just test-startup` separately checks the host installation and requires Zsh, mise, Homebrew, and antidote. `just docs-check` runs the strict Zensical build in the image.
 
 Checks require Git, Python 3.11 or later, Just, and a running Docker or Podman engine. The runner detects either; set `CONTAINER_RUNTIME` to choose one explicitly. The first run builds the image and downloads dependencies. `just build-linter-image` refreshes the latest base image and tools; regular checks reuse the existing image.
 Versions are not pinned, so rebuilds may produce different results. The image runs as `linux/amd64`; on ARM64, use Rosetta where available. Gitleaks may crash under QEMU emulation.

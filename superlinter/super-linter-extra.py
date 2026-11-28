@@ -12,7 +12,7 @@ from pathlib import Path
 import tomllib
 
 
-def load_config(path: Path) -> tuple[set[Path], list[Path], list[Path], dict[str, str]]:
+def load_config(path: Path) -> tuple[set[Path], dict[str, str]]:
     with path.open("rb") as source:
         config = tomllib.load(source)
 
@@ -39,12 +39,7 @@ def load_config(path: Path) -> tuple[set[Path], list[Path], list[Path], dict[str
         for key, value in environment.items()
     ):
         raise ValueError("test.environment must contain valid string environment variables")
-    return (
-        set(paths(lint_config, "zsh_files")),
-        paths(test_config, "python_dirs"),
-        paths(test_config, "shell_suites"),
-        environment,
-    )
+    return set(paths(lint_config, "additional_zsh_files")), environment
 
 
 def snapshot_files() -> list[Path]:
@@ -83,7 +78,7 @@ def run(command: list[str], env: dict[str, str]) -> bool:
     return True
 
 
-def lint(files: list[Path], env: dict[str, str], zsh_files: set[Path]) -> bool:
+def lint(files: list[Path], env: dict[str, str], additional_zsh_files: set[Path]) -> bool:
     ok = True
     for path in files:
         if path.suffix == ".toml":
@@ -93,12 +88,12 @@ def lint(files: list[Path], env: dict[str, str], zsh_files: set[Path]) -> bool:
             except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
                 print(f"{path}: {error}", file=sys.stderr)
                 ok = False
-        if (path.suffix == ".zsh" or path in zsh_files) and not run(["zsh", "-n", argument(path)], env):
+        if (path.suffix == ".zsh" or path in additional_zsh_files) and not run(["zsh", "-n", argument(path)], env):
             ok = False
     return ok
 
 
-def format_files(files: list[Path], env: dict[str, str], check: bool, zsh_files: set[Path]) -> bool:
+def format_files(files: list[Path], env: dict[str, str], check: bool, additional_zsh_files: set[Path]) -> bool:
     ok = True
     toml_files = [argument(path) for path in files if path.suffix == ".toml"]
     if toml_files:
@@ -115,39 +110,35 @@ def format_files(files: list[Path], env: dict[str, str], check: bool, zsh_files:
         if not run(command + lua_files, env):
             ok = False
     for path in files:
-        if path in zsh_files and not run(["shfmt", "-ln", "zsh", "-d" if check else "-w", argument(path)], env):
+        if path in additional_zsh_files and not run(
+            ["shfmt", "-ln", "zsh", "-d" if check else "-w", argument(path)], env
+        ):
             ok = False
     return ok
 
 
-def test(
-    files: list[Path],
-    env: dict[str, str],
-    python_dirs: list[Path],
-    shell_suites: list[Path],
-    test_environment: dict[str, str],
-) -> bool:
+def test(files: list[Path], env: dict[str, str], test_environment: dict[str, str]) -> bool:
+    python_suites = [
+        path for path in files
+        if path.suffix == ".py" and (path.name.startswith("test") or path.name.endswith("_test.py"))
+    ]
+    shell_suites = [
+        path for path in files
+        if path.suffix == ".sh" and (path.name.startswith("test") or path.name.endswith("_test.sh"))
+    ]
     ok = True
-    for root in python_dirs:
-        suites = [
-            path
-            for path in files
-            if root in path.parents
-            and path.suffix == ".py"
-            and (path.name.startswith("test") or path.name.endswith("_test.py"))
-        ]
-        if not suites:
-            print(f"No Python test suites found in {root}", file=sys.stderr)
+    if not python_suites:
+        print("No Python test suites found", file=sys.stderr)
+        ok = False
+    if not shell_suites:
+        print("No shell test suites found", file=sys.stderr)
+        ok = False
+    for suite in python_suites:
+        command = ["python3", "-m", "unittest", "discover", "-s", argument(suite.parent), "-p", suite.name]
+        if not run(command, env):
             ok = False
-        for suite in suites:
-            command = ["python3", "-m", "unittest", "discover", "-s", argument(suite.parent), "-p", suite.name]
-            if not run(command, env):
-                ok = False
     for suite in shell_suites:
-        if suite not in files:
-            print(f"Missing shell test suite: {suite}", file=sys.stderr)
-            ok = False
-        elif not run(["bash", argument(suite)], {**env, **test_environment}):
+        if not run(["bash", argument(suite)], {**env, **test_environment}):
             ok = False
     return ok
 
@@ -159,11 +150,20 @@ def main() -> int:
         return 2
 
     try:
-        zsh_files, python_dirs, shell_suites, test_environment = load_config(Path(sys.argv[2]))
+        additional_zsh_files, test_environment = load_config(Path(sys.argv[2]))
     except (OSError, TypeError, ValueError) as error:
         print(f"Invalid configuration {sys.argv[2]}: {error}", file=sys.stderr)
         return 2
     files = snapshot_files()
+    mode = sys.argv[1]
+    if mode in {"lint", "format-check", "format"}:
+        missing = additional_zsh_files.difference(files)
+        if missing:
+            print(
+                f"Additional Zsh files missing from snapshot: {', '.join(str(path) for path in sorted(missing))}",
+                file=sys.stderr,
+            )
+            return 1
     # Keep test fixtures, caches and home-relative configuration inside the snapshot.
     with tempfile.TemporaryDirectory(prefix=".lint-extra-", dir=".") as directory:
         env = {
@@ -178,13 +178,12 @@ def main() -> int:
             PYTHONNOUSERSITE="1",
             GIT_CONFIG_NOSYSTEM="1",
         )
-        mode = sys.argv[1]
         if mode == "lint":
-            ok = lint(files, env, zsh_files)
+            ok = lint(files, env, additional_zsh_files)
         elif mode in {"format-check", "format"}:
-            ok = format_files(files, env, mode == "format-check", zsh_files)
+            ok = format_files(files, env, mode == "format-check", additional_zsh_files)
         elif mode == "test":
-            ok = test(files, env, python_dirs, shell_suites, test_environment)
+            ok = test(files, env, test_environment)
         else:
             ok = run(["zensical", "build", "--clean", "--strict"], env)
     return 0 if ok else 1

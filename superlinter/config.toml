@@ -3,11 +3,9 @@ exclude = [
   "lazyvim/config.symlink/lazy-lock.json",
   "lazyvim/config.symlink/lazyvim.json",
 ]
-zsh_files = ["zsh/zshrc.symlink"]
+# Also check and format these Zsh files without a .zsh extension.
+additional_zsh_files = ["zsh/zshrc.symlink"]
 
-[test]
-python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts", "dotfiles-manager", "docker", "script/vm-test", "zsh"]
-shell_suites = ["script/tests/test-module-setup.sh", "script/tests/test-module-uninstall.sh", "dotfiles-manager/test-bootstrap.sh", "zsh/test-mise-startup.sh"]
-
+# Tests are discovered by filename across the snapshot.
 [test.environment]
 TEST_BREW_PREFIX = "/opt/dotfiles-test"
