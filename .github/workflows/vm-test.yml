@@ -9,7 +9,11 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   install:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -61,6 +65,7 @@ jobs:
           sudo journalctl -u snap.multipass.multipassd.service -n 100 --no-pager || true
 
   ubuntu-arm:
+    needs: checks
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 120
     steps:
@@ -89,6 +94,7 @@ jobs:
         run: bash script/vm-test/guest-test.sh
 
   macos-arm:
+    needs: checks
     runs-on: macos-latest
     timeout-minutes: 120
     steps:

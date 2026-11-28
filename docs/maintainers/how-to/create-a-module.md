@@ -100,6 +100,8 @@ Gitleaks scans the snapshot, not Git history or excluded files; zizmor skips onl
 
 `just test` discovers Python files named `test*.py` or `*_test.py` and shell scripts named `test*.sh` or `*_test.sh` throughout the snapshot. Name only isolated test suites this way; installers are not tests. The Zsh startup test uses mise and antidote with an isolated Homebrew prefix; `just test-startup` separately checks the host installation and requires Zsh, mise, Homebrew, and antidote. `just docs-check` runs the strict Zensical build in the image.
 
+GitHub Actions runs the same formatting, lint, and isolated test checks before starting any installation test. The reusable `Checks` workflow can also be run manually on its own.
+
 Checks require Git, Python 3.11 or later, Just, and a running Docker or Podman engine. The runner detects either; set `CONTAINER_RUNTIME` to choose one explicitly. The first run builds the image and downloads dependencies. `just build-linter-image` refreshes the latest base image and tools; regular checks reuse the existing image.
 Versions are not pinned, so rebuilds may produce different results. The image runs as `linux/amd64`; on ARM64, use Rosetta where available. Gitleaks may crash under QEMU emulation.
 
