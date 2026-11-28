@@ -1,0 +1,232 @@
+.doc-review-launcher,
+.doc-review-dialog {
+  font-family: var(--md-text-font-family, system-ui, sans-serif);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.doc-review-launcher {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 100;
+  padding: .65rem 1rem;
+  border: 1px solid var(--md-primary-fg-color, #4051b5);
+  border-radius: .4rem;
+  background: var(--md-primary-fg-color, #4051b5);
+  color: var(--md-primary-bg-color, #fff);
+  box-shadow: 0 2px 10px #0004;
+  cursor: pointer;
+}
+
+.doc-review-notice {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-width: min(36rem, calc(100% - 2rem));
+  padding: .75rem;
+  border: 1px solid var(--md-default-fg-color--light, #777);
+  border-radius: .4rem;
+  background: var(--md-default-bg-color, #fff);
+  color: var(--md-default-fg-color, #222);
+  box-shadow: 0 2px 10px #0004;
+  font: 16px/1.5 var(--md-text-font-family, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+.doc-review-notice[hidden] {
+  display: none;
+}
+
+.doc-review-notice button {
+  flex: none;
+  padding: .35rem .6rem;
+  border: 1px solid var(--md-primary-fg-color, #4051b5);
+  border-radius: .3rem;
+  background: var(--md-default-bg-color, #fff);
+  color: var(--md-primary-fg-color, #4051b5);
+  font: inherit;
+  cursor: pointer;
+}
+
+::highlight(doc-review-match) {
+  background: #ffdb66;
+  color: #171717;
+}
+
+.doc-review-dialog {
+  box-sizing: border-box;
+  width: min(56rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  border: 1px solid var(--md-default-fg-color--lightest, #ccc);
+  border-radius: .5rem;
+  background: var(--md-default-bg-color, #fff);
+  color: var(--md-default-fg-color, #222);
+  box-shadow: 0 8px 30px #0005;
+}
+
+.doc-review-dialog::backdrop {
+  background: #0009;
+}
+
+.doc-review-dialog *,
+.doc-review-dialog *::before,
+.doc-review-dialog *::after {
+  box-sizing: border-box;
+}
+
+.doc-review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest, #ccc);
+}
+
+.doc-review-dialog h2,
+.doc-review-dialog h3 {
+  margin: 0 0 .75rem;
+  color: inherit;
+  line-height: 1.3;
+}
+
+.doc-review-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.doc-review-dialog h3 {
+  font-size: 1.05rem;
+}
+
+.doc-review-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1rem;
+}
+
+.doc-review-dialog p {
+  margin: .45rem 0;
+  overflow-wrap: anywhere;
+}
+
+.doc-review-hint {
+  color: var(--md-default-fg-color--light, #555);
+  font-size: .875rem;
+}
+
+.doc-review-context,
+.doc-review-list li {
+  margin: .75rem 0;
+  padding: .75rem;
+  border: 1px solid var(--md-default-fg-color--lightest, #ccc);
+  border-radius: .35rem;
+}
+
+.doc-review-quote,
+.doc-review-list p {
+  white-space: pre-wrap;
+}
+
+.doc-review-dialog label {
+  display: block;
+  margin: .75rem 0 .25rem;
+  font-weight: 600;
+}
+
+.doc-review-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 6rem;
+  padding: .5rem;
+  border: 1px solid var(--md-default-fg-color--light, #777);
+  border-radius: .3rem;
+  background: var(--md-default-bg-color, #fff);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.doc-review-dialog button {
+  padding: .4rem .7rem;
+  border: 1px solid var(--md-primary-fg-color, #4051b5);
+  border-radius: .3rem;
+  background: transparent;
+  color: var(--md-primary-fg-color, #4051b5);
+  font: inherit;
+  cursor: pointer;
+}
+
+.doc-review-dialog button[type="submit"] {
+  background: var(--md-primary-fg-color, #4051b5);
+  color: var(--md-primary-bg-color, #fff);
+}
+
+.doc-review-dialog .doc-review-close {
+  padding: 0 .4rem;
+  border: 0;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.doc-review-dialog button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.doc-review-actions {
+  margin-top: .75rem;
+}
+
+.doc-review-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .75rem 0;
+}
+
+.doc-review-list li > button + button {
+  margin-left: .5rem;
+}
+
+.doc-review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-review-list a {
+  color: var(--md-typeset-a-color, #4051b5);
+  overflow-wrap: anywhere;
+}
+
+.doc-review-error {
+  color: var(--md-accent-fg-color, #b00020);
+  font-weight: 600;
+}
+
+.doc-review-launcher:focus-visible,
+.doc-review-notice :focus-visible,
+.doc-review-dialog :focus-visible {
+  outline: 3px solid var(--md-accent-fg-color, #526cfe);
+  outline-offset: 2px;
+}
+
+@media (max-width: 42rem) {
+  .doc-review-notice {
+    bottom: 5rem;
+  }
+
+  .doc-review-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -6,6 +6,8 @@ This repository contains modular dotfiles for macOS, Ubuntu, WSL, and Codespaces
 
 Documentation is for humans and agents. Do not reference `AGENTS.md` from documentation; agent instructions may link to shared documentation.
 
+When asked to address artifact review comments, use the project-local `artifact-review` skill. Its personalization identifies the review helpers and comments.
+
 ## Installation modules
 
 See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for maintainer workflows and examples.

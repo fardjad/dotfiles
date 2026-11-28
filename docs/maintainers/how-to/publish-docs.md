@@ -20,6 +20,19 @@ uvx --from zensical==0.1.2 zensical build --clean --strict
 
 The generated site is written to `site/`. Links to repository files outside `docs/` open on GitHub.
 
+## Review documentation
+
+Build the site, then start the local review server:
+
+```bash
+uvx --from zensical==0.1.2 zensical build --clean --strict
+python3 script/review-docs.py
+```
+
+Open the printed address in your browser. Select text in a page and add a comment in the review panel, or leave a comment on the whole page. The panel lists comments from all pages and lets you navigate to, edit, or remove them. Rebuild the site to see documentation changes.
+
+Comments are saved in `.agents/skills/artifact-review/review-data/notes.json`, not sent to the published site. The file is ignored by Git and persists when the server stops. Tell your coding assistant to address the review comments. Review them before sharing the file: it may contain private text.
+
 ## Enable GitHub Pages
 
 A repository administrator must open **Settings > Pages** and select **GitHub Actions** as the build and deployment source. The published site is at <https://fardjad.github.io/dotfiles/>.
