@@ -193,5 +193,5 @@ dist
 .commit
 vim/vim.symlink/plugged
 tmux/tmux.symlink/plugins
-herdr/__pycache__/
+__pycache__/
 /site/
