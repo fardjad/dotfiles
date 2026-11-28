@@ -4,6 +4,8 @@
 
 This module provides Node LTS, along with the latest npm and Corepack installed globally. Corepack is enabled.
 
+Automatic Node updates do not run the module's upgrade script. Global npm packages and Corepack from the previous Node installation may not be available in the new one. The manual upgrade script below records the package names before upgrading and reinstalls them.
+
 To upgrade Node and reinstall existing global npm packages at their latest versions rather than preserving their versions, run:
 
 ```sh

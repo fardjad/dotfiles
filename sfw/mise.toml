@@ -1,2 +1,2 @@
 [tools]
-"github:SocketDev/sfw-free" = { version = "latest", bin = "sfw" }
+"github:SocketDev/sfw-free" = { version = "latest", auto_update = true, bin = "sfw" }

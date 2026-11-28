@@ -1,2 +1,2 @@
 [tools]
-go = "latest"
+go = { version = "latest", auto_update = true }

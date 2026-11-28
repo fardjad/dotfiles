@@ -1,2 +1,2 @@
 [tools]
-bun = "latest"
+bun = { version = "latest", auto_update = true }

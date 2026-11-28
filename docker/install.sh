@@ -20,5 +20,5 @@ if [ ! -x "$DOCKER_COMPOSE_PATH" ] || [ ! -x "$DOCKER_BUILDX_PATH" ]; then
   fail 'mise did not resolve the Docker Compose and Buildx CLI plugins'
 fi
 
-ln -sfn "$DOCKER_COMPOSE_PATH" "$DOCKER_CLI_PLUGINS_PATH/docker-compose"
-ln -sfn "$DOCKER_BUILDX_PATH" "$DOCKER_CLI_PLUGINS_PATH/docker-buildx"
+ln -sfn "$MODULE_DIR/plugin.sh" "$DOCKER_CLI_PLUGINS_PATH/docker-compose"
+ln -sfn "$MODULE_DIR/plugin.sh" "$DOCKER_CLI_PLUGINS_PATH/docker-buildx"

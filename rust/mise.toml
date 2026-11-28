@@ -1,2 +1,2 @@
 [tools]
-rust = { version = "stable", components = ["rustfmt"] }
+rust = { version = "stable", auto_update = true, components = ["rustfmt"] }

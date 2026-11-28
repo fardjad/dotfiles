@@ -1,2 +1,2 @@
 [tools]
-java = "temurin"
+java = { version = "temurin", auto_update = true }

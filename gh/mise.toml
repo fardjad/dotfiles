@@ -1,2 +1,2 @@
 [tools]
-"github:cli/cli" = "latest"
+"github:cli/cli" = { version = "latest", auto_update = true }

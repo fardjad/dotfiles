@@ -1,2 +1,2 @@
 [tools]
-"github:junegunn/fzf" = "latest"
+"github:junegunn/fzf" = { version = "latest", auto_update = true }

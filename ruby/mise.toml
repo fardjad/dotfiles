@@ -1,2 +1,2 @@
 [tools]
-ruby = "latest"
+ruby = { version = "latest", auto_update = true }

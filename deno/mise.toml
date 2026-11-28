@@ -1,2 +1,2 @@
 [tools]
-deno = "latest"
+deno = { version = "latest", auto_update = true }

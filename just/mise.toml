@@ -1,3 +1,3 @@
 [tools]
-just = "latest"
-"cargo:just-lsp" = "latest"
+just = { version = "latest", auto_update = true }
+"cargo:just-lsp" = { version = "latest", auto_update = true }

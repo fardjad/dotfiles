@@ -59,10 +59,10 @@ Prefer mise for versioned CLI tools and runtimes. Declare them in the owning mod
 
 ```toml
 [tools]
-node = "lts"
+node = { version = "lts", auto_update = true }
 ```
 
-The module config determines tools and versions. Keep non-declarative post-install steps in the installer and shell integration in `*.zsh` files. Mise is a user-installed prerequisite; `mise_install_module` checks that it is on `PATH`. Setup checks Git, curl, Bash and sudo, and may install Homebrew on Codespaces if missing.
+The module config determines tools and versions. Enable `auto_update = true` for each managed tool; mise checks at its configured interval and stays within the version request. Automatic updates do not run module upgrade scripts. Keep non-declarative post-install steps in the installer and shell integration in `*.zsh` files. Mise is a user-installed prerequisite; `mise_install_module` checks that it is on `PATH`. Setup checks Git, curl, Bash and sudo, and may install Homebrew on Codespaces if missing.
 
 Prefer a mise core backend. Before choosing any backend, verify release asset names, archive layout and executable paths for the intended platforms, including macOS and Linux on arm64 and x64 where applicable. Use a third-party backend or tool repository only if maintained by the software's author or maintainer. Guard platform-specific steps and document limitations. The [Kubernetes configuration](https://github.com/fardjad/dotfiles/blob/master/k8s/mise.toml) demonstrates platform-specific URLs and aliases; verify new assets independently.
 

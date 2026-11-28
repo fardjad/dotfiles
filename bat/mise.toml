@@ -1,2 +1,2 @@
 [tools]
-"github:sharkdp/bat" = "latest"
+"github:sharkdp/bat" = { version = "latest", auto_update = true }

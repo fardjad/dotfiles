@@ -1,2 +1,2 @@
 [tools]
-"github:jqlang/jq" = { version = "latest", version_prefix = "jq-", bin = "jq", asset_pattern = 'jq-{{ os() }}-{{ arch(x64="amd64") }}' }
+"github:jqlang/jq" = { version = "latest", auto_update = true, version_prefix = "jq-", bin = "jq", asset_pattern = 'jq-{{ os() }}-{{ arch(x64="amd64") }}' }

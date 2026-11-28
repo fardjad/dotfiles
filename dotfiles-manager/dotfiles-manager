@@ -6,9 +6,48 @@ case "${XDG_DATA_HOME:-}" in
   /*) data_home="$XDG_DATA_HOME" ;;
   *) data_home="$HOME/.local/share" ;;
 esac
-python="$data_home/dotfiles/dotfiles-manager/bin/python"
-if [ ! -x "$python" ]; then
-  printf 'Manager environment not found. Run %s/install.sh first.\n' "$module_dir" >&2
+env_dir="$data_home/dotfiles/dotfiles-manager"
+current_file="$env_dir/.dotfiles-current"
+if [ -L "$env_dir" ] || [ ! -d "$env_dir" ] ||
+   [ ! -f "$env_dir/.dotfiles-owned" ] || [ -L "$env_dir/.dotfiles-owned" ]; then
+  printf 'Manager environment is missing or unmanaged. Run %s/install.sh first.\n' "$module_dir" >&2
   exit 1
+fi
+
+# Older installations have their environment directly in env_dir. New ones
+# select a separately created environment, so rebuilding never clears that dir.
+select_python() {
+  local current selected
+  if [ -e "$current_file" ] || [ -L "$current_file" ]; then
+    if [ ! -f "$current_file" ] || [ -L "$current_file" ]; then
+      printf 'Refusing unsafe manager environment selection: %s\n' "$current_file" >&2
+      return 1
+    fi
+    current="$(cat "$current_file")"
+    if [[ ! "$current" =~ ^[.]venv-[a-zA-Z0-9]{6}$ ]]; then
+      printf 'Refusing unmanaged manager environment selection: %s\n' "$current_file" >&2
+      return 1
+    fi
+    selected="$env_dir/$current"
+    if [ -L "$selected" ] || [ ! -d "$selected" ] ||
+       [ ! -f "$selected/.dotfiles-owned" ] || [ -L "$selected/.dotfiles-owned" ]; then
+      printf 'Refusing unsafe manager environment: %s\n' "$selected" >&2
+      return 1
+    fi
+    python="$selected/bin/python"
+  else
+    python="$env_dir/bin/python"
+  fi
+}
+
+select_python
+if [ ! -x "$python" ] || ! "$python" -I -S -c pass > /dev/null 2>&1; then
+  printf 'Repairing manager environment using the current mise Python and uv.\n' >&2
+  bash "$module_dir/install.sh" --repair-environment
+  select_python
+  if [ ! -x "$python" ] || ! "$python" -I -S -c pass > /dev/null 2>&1; then
+    printf 'Manager environment repair did not produce a working Python.\n' >&2
+    exit 1
+  fi
 fi
 exec "$python" "$module_dir/app.py" "$@"

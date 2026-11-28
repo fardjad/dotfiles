@@ -18,9 +18,11 @@ bash ~/.dotfiles/dotfiles-manager/install.sh
 ~/.local/bin/dotfiles-manager
 ```
 
-The installer also installs Python and uv and downloads the manager's dependencies. Bulk setup installs the manager before the other modules. Once `~/.local/bin` is on your `PATH`, run `dotfiles-manager` directly.
+The installer also installs Python and uv and downloads the manager's dependencies. Bulk setup installs the manager before the other modules. Once `~/.local/bin` is on your `PATH`, run `dotfiles-manager` directly. If its Python interpreter is removed after an update, the manager rebuilds its private environment on the next start; this may download dependencies. Older environments remain until the manager is uninstalled.
 
 Select a module to install, upgrade, uninstall, enable, or disable it. The install button changes to **Upgrade** when the manager has a record of a successful installation, including one run outside the manager. Upgrade uses the module's upgrade procedure when available; otherwise it reruns installation, which may not upgrade every tool. For an unrecorded module, the button runs installation.
+
+The tools managed by mise can update automatically within their configured version requests; see the [configuration reference](../reference/configuration.md). These updates do not run module upgrade scripts.
 
 View a module's documentation by highlighting it when no modules are selected, or by selecting it alone. Press Space or Enter to select modules, or use **Select visible** and **Clear selection**. A batch runs selected modules one at a time and stops at the first failure; review the results for modules that did not run. With no selection, an action applies to the highlighted module.
 

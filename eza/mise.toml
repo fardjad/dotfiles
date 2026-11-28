@@ -1,2 +1,2 @@
 [tools]
-"cargo:eza" = "latest"
+"cargo:eza" = { version = "latest", auto_update = true }

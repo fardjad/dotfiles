@@ -1,2 +1,2 @@
 [tools]
-"github:starship/starship" = "latest"
+"github:starship/starship" = { version = "latest", auto_update = true }

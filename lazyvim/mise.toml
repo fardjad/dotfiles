@@ -1,2 +1,2 @@
 [tools]
-"github:neovim/neovim" = "latest"
+"github:neovim/neovim" = { version = "latest", auto_update = true }

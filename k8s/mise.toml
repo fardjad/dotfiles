@@ -1,5 +1,5 @@
 [tools]
-kubectl = "1.35"
+kubectl = { version = "1.35", auto_update = true }
 
 [tool_alias]
 helm = "github:helm/helm"
@@ -8,6 +8,7 @@ kubens = "github:ahmetb/kubectx"
 
 [tools.helm]
 version = "latest"
+auto_update = true
 bin_path = '{{os(macos="darwin")}}-{{arch(x64="amd64", arm64="arm64")}}'
 
 [tools.helm.platforms]
@@ -18,10 +19,12 @@ linux-x64 = { url = "https://get.helm.sh/helm-v{{ version }}-linux-amd64.tar.gz"
 
 [tools.kubectx]
 version = "latest"
+auto_update = true
 matching_regex = "^kubectx_v"
 rename_exe = "kubectx"
 
 [tools.kubens]
 version = "latest"
+auto_update = true
 matching_regex = "^kubens_v"
 rename_exe = "kubens"
