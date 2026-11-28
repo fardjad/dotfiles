@@ -48,6 +48,7 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 ## Development environments
 
 - [jcode](modules/jcode.md)
+- `omp`: installs Oh My Pi through mise and links its configuration. An existing `omp` earlier in `PATH` takes precedence.
 - [lazyvim](modules/lazyvim.md)
 - [docker](modules/docker.md)
 - [k8s](modules/k8s.md)

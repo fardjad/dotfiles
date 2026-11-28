@@ -1,0 +1,8 @@
+[tool_alias]
+omp = "github:can1357/oh-my-pi"
+
+[tools.omp]
+version = "latest"
+auto_update = true
+asset_pattern = 'omp-{{os(macos="darwin")}}-{{arch(x64="x64", arm64="arm64")}}'
+bin = "omp"

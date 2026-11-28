@@ -1,0 +1,45 @@
+setupVersion: 3
+symbolPreset: nerd
+composer:
+  shape: band
+theme:
+  dark: titanium
+  light: light
+update:
+  auto: false
+defaultThinkingLevel: auto
+read:
+  summarize:
+    prose: true
+compaction:
+  idleEnabled: true
+  idleThresholdTokens: 250000
+  thresholdTokens: 300000
+  midTurnEnabled: false
+dev:
+  autoqaConsent: denied
+hideThinkingBlock: false
+browser:
+  headless: false
+find:
+  enabled: "on"
+modelRoles:
+  smol: openrouter/openai/gpt-6-luna
+  slow: openrouter/openai/gpt-6.2-sol
+  plan: "@slow"
+  judge: lm-studio/clef-flash@q8_0
+  default: openrouter/openai/gpt-6.1-terra
+retry:
+  fallbackChains:
+    judge: []
+prewalk:
+  auto: suggest
+task:
+  autoParallel: suggest
+features:
+  unexpectedStopDetection: smart
+tui:
+  autoGraph: smart
+skills:
+  customDirectories:
+    - ~/.agents/skills
