@@ -34,7 +34,7 @@ For new standalone documentation:
 
 ## Context and sources
 
-Use relevant local files as sources and supplied Markdown for tone, style, and terminology. Don't copy prose from supplied Markdown unless explicitly asked. Consult external sources only when the user provides a link and asks you to use it.
+Use relevant local files as sources and supplied Markdown for tone, style, and terminology. Don't copy prose from supplied Markdown unless explicitly asked. Consult official external sources when needed to verify tool identities or official links. Otherwise, consult external sources only when the user provides a link and asks you to use it.
 
 Use these domain documents when they exist:
 
