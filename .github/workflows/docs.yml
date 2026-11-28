@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Build documentation
-        run: uvx --from zensical==0.1.2 zensical build --clean --strict
+        run: uvx --refresh zensical build --clean --strict
       - name: Upload Pages artifact
         if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-pages-artifact@v3

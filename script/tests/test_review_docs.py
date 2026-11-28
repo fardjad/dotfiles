@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 
-spec = importlib.util.spec_from_file_location("review_docs", Path(__file__).with_name("review-docs.py"))
+spec = importlib.util.spec_from_file_location("review_docs", Path(__file__).resolve().parent.parent / "review-docs.py")
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 

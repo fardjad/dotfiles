@@ -30,6 +30,10 @@ test-startup:
 # Build documentation in an isolated container snapshot.
 docs-check: (_super-linter "docs-check")
 
+# Serve the built documentation locally with review annotations.
+docs-review:
+    python3 script/review-docs.py
+
 # Install the repository pre-commit hook by setting local core.hooksPath.
 install-hooks:
     git config --local core.hooksPath .githooks

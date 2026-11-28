@@ -7,7 +7,7 @@ Install `uv` and Python 3.11 or newer, then run the commands below from the repo
 Start a preview server and open the address it prints:
 
 ```bash
-uvx --from zensical==0.1.2 zensical serve
+uvx --refresh zensical serve
 ```
 
 The site follows the system color scheme by default. The header toggle cycles through light, dark, and system modes.
@@ -15,8 +15,10 @@ The site follows the system color scheme by default. The header toggle cycles th
 Build with the workflow's strict checks:
 
 ```bash
-uvx --from zensical==0.1.2 zensical build --clean --strict
+uvx --refresh zensical build --clean --strict
 ```
+
+These commands fetch the latest Zensical release, so results can change when a new version is published.
 
 The generated site is written to `site/`. Links to repository files outside `docs/` open on GitHub.
 
@@ -25,8 +27,8 @@ The generated site is written to `site/`. Links to repository files outside `doc
 Build the site, then start the local review server:
 
 ```bash
-uvx --from zensical==0.1.2 zensical build --clean --strict
-python3 script/review-docs.py
+uvx --refresh zensical build --clean --strict
+just docs-review
 ```
 
 Open the printed address in your browser. Select text in a page and add a comment in the review panel, or leave a comment on the whole page. The panel lists comments from all pages and lets you navigate to, edit, or remove them. Rebuild the site to see documentation changes.

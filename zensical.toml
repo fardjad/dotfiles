@@ -5,6 +5,8 @@ repo_url = "https://github.com/fardjad/dotfiles"
 repo_name = "fardjad/dotfiles"
 
 [project.markdown_extensions]
+admonition = {}
+pymdownx.superfences = {}
 pymdownx.snippets.base_path = ["herdr", "lazyvim"]
 pymdownx.snippets.check_paths = true
 
