@@ -40,8 +40,8 @@ jobs:
             sleep 1
           done
           test -S "$socket"
-          # Pair the runner user's client with the daemon without changing groups.
-          sudo -u "$(id -un)" -g "$(stat -c '%G' "$socket")" /snap/bin/multipass version
+          # The disposable runner user needs access to the daemon socket.
+          sudo chown "$(id -u)" "$socket"
           multipass version
 
       - name: Test installation in Ubuntu VM
