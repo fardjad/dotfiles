@@ -6,7 +6,7 @@ exclude = [
 zsh_files = ["zsh/zshrc.symlink"]
 
 [test]
-python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts", "dotfiles-manager", "docker", "script/vm-test"]
+python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts", "dotfiles-manager", "docker", "script/vm-test", "zsh"]
 shell_suites = ["script/tests/test-module-setup.sh", "script/tests/test-module-uninstall.sh", "dotfiles-manager/test-bootstrap.sh", "zsh/test-mise-startup.sh"]
 
 [test.environment]

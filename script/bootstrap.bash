@@ -599,35 +599,46 @@ installed_brew_name() {
   printf '%s\n' "$match"
 }
 
+login_shell() {
+  local account="$1" record login
+  if is_mac; then
+    record="$(dscl . -read "/Users/$account" UserShell)" || return 1
+    login="$(printf '%s\n' "$record" | awk '$1 == "UserShell:" { print $2 }')"
+  else
+    record="$(getent passwd "$account")" || return 1
+    login="${record##*:}"
+  fi
+  case "$login" in
+    /*) printf '%s\n' "$login" ;;
+    *) printf 'Cannot determine the current login shell for %s.\n' "$account" >&2; return 1 ;;
+  esac
+}
+
+# Return 1 for a managed login shell and 2 when it cannot be inspected.
 check_login_shell() {
   local shell_name="$1" account login prefix cellar cellar_real login_real candidate_real
-  account="$(id -un)" || return 1
-  if is_mac; then
-    login="$(dscl . -read "/Users/$account" UserShell | awk '$1 == "UserShell:" { print $2 }')" || return 1
-  else
-    login="$(getent passwd "$account" | cut -d: -f7)" || return 1
-  fi
-  case "$login" in /*) ;; *) printf 'Cannot determine the current login shell for %s.\n' "$account" >&2; return 1 ;; esac
-  prefix="$(brew --prefix)" || return 1
-  cellar="$(brew --cellar)" || return 1
-  cellar_real="$(readlink -f "$cellar")" || return 1
-  login_real="$(readlink -f "$login")" || {
-    printf 'Cannot resolve login shell %s; refusing shell removal.\n' "$login" >&2
-    return 1
-  }
-  candidate_real="$(readlink -f "$prefix/bin/$shell_name" 2>/dev/null)" || candidate_real=''
+  account="$(id -un)" || return 2
+  login="$(login_shell "$account")" || return 2
+  prefix="$(brew --prefix)" || return 2
+  cellar="$(brew --cellar)" || return 2
   case "$login" in
     "$prefix/bin/$shell_name"|"$prefix/opt/$shell_name/"*|"$cellar/$shell_name/"*)
-      printf '%s is the current login shell. Change it before uninstalling %s.\n' "$login" "$shell_name" >&2
+      printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
       return 1 ;;
   esac
+  cellar_real="$(readlink -f "$cellar")" || return 2
+  login_real="$(readlink -f "$login")" || {
+    printf 'Cannot resolve login shell %s; refusing shell removal.\n' "$login" >&2
+    return 2
+  }
+  candidate_real="$(readlink -f "$prefix/bin/$shell_name" 2>/dev/null)" || candidate_real=''
   case "$login_real" in
     "$cellar/$shell_name/"*|"$cellar_real/$shell_name/"*|"$prefix/opt/$shell_name/"*)
-      printf '%s is the current login shell. Change it before uninstalling %s.\n' "$login" "$shell_name" >&2
+      printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
       return 1 ;;
   esac
   if [ -n "$candidate_real" ] && [ "$login_real" = "$candidate_real" ]; then
-    printf '%s is the current login shell. Change it before uninstalling %s.\n' "$login" "$shell_name" >&2
+    printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
     return 1
   fi
 }

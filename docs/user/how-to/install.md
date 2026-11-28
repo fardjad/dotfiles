@@ -64,7 +64,7 @@ For mise tools, uninstall requires the module's managed configuration link and r
 
 The module's shell integration is disabled for new Zsh sessions. Restart the terminal to apply that change. To enable the module again, rerun its `install.sh`. Uninstallers can be run more than once.
 
-Uninstalling does not undo system preferences or automatically change your login shell. If a module provides your current login shell, choose another shell before removing it.
+Uninstalling does not undo system preferences. The Zsh uninstaller switches a Homebrew Zsh login shell to a system shell before removing it. Other login shells are left unchanged. See the [Zsh reference](../reference/modules/zsh.md) for requirements and recovery.
 
 Some installations cannot be identified safely. The uninstaller reports anything it leaves for manual review. For example, [Jcode](../reference/modules/jcode.md) builds and [Herdr](../reference/modules/herdr.md) plugins are preserved.
 
