@@ -251,7 +251,7 @@ def main():
             create_checkout_archive(ROOT, archive)
             launch_started = True
             subprocess.run([
-                "multipass", "launch", "24.04", "--name", name, "--cpus", "4",
+                "multipass", "launch", "--name", name, "--cpus", "4",
                 "--memory", "8G", "--disk", "60G", "--cloud-init", str(CLOUD_INIT),
                 "--timeout", "1800",
             ], check=True)

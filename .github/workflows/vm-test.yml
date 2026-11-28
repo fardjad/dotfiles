@@ -1,0 +1,140 @@
+name: VM installation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable runner
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" != github-hosted ]; then
+            echo 'This workflow requires a disposable GitHub-hosted runner.' >&2
+            exit 1
+          fi
+          # The VM needs more space than the standard runner initially has free.
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          df -h /
+          test -c /dev/kvm
+
+      - name: Install Multipass
+        run: |
+          sudo snap wait system seed.loaded
+          sudo snap install multipass
+          printf '%s\n' /snap/bin >> "$GITHUB_PATH"
+          export PATH="/snap/bin:$PATH"
+          socket=/var/snap/multipass/common/multipass_socket
+          for _ in {1..30}; do
+            [ ! -S "$socket" ] || break
+            sleep 1
+          done
+          test -S "$socket"
+          # Pair the runner user's client with the daemon without changing groups.
+          sudo -u "$(id -un)" -g "$(stat -c '%G' "$socket")" /snap/bin/multipass version
+          multipass version
+
+      - name: Test installation in Ubuntu VM
+        run: python3 script/vm-test/run.py 2>&1 | tee "$RUNNER_TEMP/vm-test.log"
+
+      - name: Report VM diagnostics
+        if: failure()
+        run: |
+          multipass list || true
+          if [ -f "$RUNNER_TEMP/vm-test.log" ]; then
+            name=$(sed -nE 's/^VM name: (dotfiles-test-[0-9a-f]{32})$/\1/p' "$RUNNER_TEMP/vm-test.log" | tail -n 1)
+            if [ -n "$name" ]; then
+              multipass info "$name" || true
+              multipass exec "$name" -- sudo cat /var/log/cloud-init-output.log || true
+            fi
+          fi
+          sudo journalctl -u snap.multipass.multipassd.service -n 100 --no-pager || true
+
+  ubuntu-arm:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable runner
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" != github-hosted ]; then
+            echo 'This workflow requires a disposable GitHub-hosted runner.' >&2
+            exit 1
+          fi
+          sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y zsh pkg-config libssl-dev
+          sudo systemctl start docker
+          docker info
+
+      - name: Install mise
+        run: |
+          curl -fsSL https://mise.run | sh
+          printf '%s\n' "$HOME/.local/bin" /home/linuxbrew/.linuxbrew/bin /home/linuxbrew/.linuxbrew/sbin >> "$GITHUB_PATH"
+
+      - name: Test installation on Ubuntu ARM
+        run: bash script/vm-test/guest-test.sh
+
+  macos-arm:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@main
+        with:
+          persist-credentials: false
+
+      - name: Prepare disposable runner
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" != github-hosted ]; then
+            echo 'This workflow requires a disposable GitHub-hosted runner.' >&2
+            exit 1
+          fi
+          rm -rf -- "$HOME/Library/Android/sdk"
+          df -h /
+          brew --version
+
+      - name: Install mise
+        run: |
+          curl -fsSL https://mise.run | sh
+          printf '%s\n' "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Test standard installers on macOS ARM
+        run: |
+          echo 'Docker module excluded: this runner cannot host a Linux container engine.'
+          bash "$GITHUB_WORKSPACE/dotfiles-manager/install.sh" < /dev/null
+          find -H "$GITHUB_WORKSPACE" -maxdepth 2 -name install.sh \
+            -not -path '*.git*' -not -path '*.optional/install.sh' \
+            -not -path "$GITHUB_WORKSPACE/dotfiles-manager/install.sh" \
+            -not -path "$GITHUB_WORKSPACE/docker/install.sh" |
+            while IFS= read -r installer; do
+              echo "Running $installer"
+              bash "$installer" < /dev/null
+            done
+
+      - name: Test interactive Zsh
+        run: |
+          zsh_bin="$(brew --prefix)/bin/zsh"
+          # shellcheck disable=SC2016
+          env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" TERM=dumb PATH=/usr/bin:/bin \
+            "$zsh_bin" -lic '
+              set -e
+              [[ $- == *i* ]]
+              [[ "$DOTFILES" == "$0" ]]
+              command -v brew
+              command -v mise
+              node --version
+              rg --version
+            ' "$GITHUB_WORKSPACE"
