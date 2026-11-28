@@ -3,6 +3,7 @@ set -e
 
 cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
+module_enable
 
 if [ "${XDG_CONFIG_HOME+x}" = x ] && [ -z "$XDG_CONFIG_HOME" ]; then
   fail 'XDG_CONFIG_HOME must not be empty'

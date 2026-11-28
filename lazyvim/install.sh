@@ -4,6 +4,7 @@ set -e
 
 cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
+module_enable
 mise_install_module
 
 if ! check_command python && ! check_command python3; then

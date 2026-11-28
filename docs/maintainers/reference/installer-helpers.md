@@ -27,6 +27,23 @@ Bootstrap also exports `NONINTERACTIVE=1` and `HOMEBREW_BUNDLE_NO_LOCK=1`.
 
 Messages are `printf` format strings; untrusted text or unescaped `%` characters can alter output. With `set -u`, an unset `CODESPACES` causes `is_codespaces` to fail before it can return a status.
 
+## module_enable
+
+`module_enable` removes the current module's disabled marker under `$XDG_STATE_HOME/dotfiles/disabled-modules/`. An empty or relative `XDG_STATE_HOME` uses `$HOME/.local/state` instead. Installers call it to re-enable shell integration after an uninstall.
+
+## Uninstall helpers
+
+Source `script/bootstrap.bash` in a module's uninstaller. Each module selects and orders the operations it needs.
+
+| Helper | Behavior |
+| --- | --- |
+| `module_disable` | Disables shell integration and initializes retry state for the current module. |
+| `unlink_managed source destination` | Removes the destination only if it is a symlink to the specified module source; preserves unmanaged files and backups. |
+| `uninstall_mise` | Removes the module's selected installed mise versions and managed config link when ownership can be established. |
+| `uninstall_brew` | Removes packages declared in the module's Brewfile, subject to dependency and login-shell safety checks. |
+
+Package removals record progress so a retry does not remove another version of an already processed tool. Cask uninstallers can modify application data or system integration.
+
 ## brew_bundle_install
 
 | Item | Contract |
@@ -45,7 +62,6 @@ Messages are `printf` format strings; untrusted text or unescaped `%` characters
 | Config link | `MISE_CONFIG_DIR/conf.d/<module>.toml`; defaults to `${XDG_CONFIG_HOME:-$HOME/.config}/mise/conf.d/<module>.toml`. |
 | Tool selection | Extracts names from assignments directly under `[tools]` and `[tool_alias]`, then runs `mise --yes install`. Subtable-only declarations are not selected. |
 | Existing destination | Reuses a matching link. An unmanaged file or link is preserved; the helper returns successfully without installing. |
-| Legacy links | Removes only links that point to the old repository-managed sources; the `k8s` migration warns about unmanaged fragments. |
 
 The parser is line-oriented rather than a general TOML parser. See the [Kubernetes configuration](https://github.com/fardjad/dotfiles/blob/master/k8s/mise.toml) for alias-backed tools.
 

@@ -4,6 +4,7 @@ set -e
 
 cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
+module_enable
 
 if is_mac; then
   config_dir="$HOME/Library/Application Support/com.mitchellh.ghostty"

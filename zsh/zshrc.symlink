@@ -48,6 +48,19 @@ unset -f sortByFilename
 # filter out disabled directories
 config_files=(${config_files:#*.disable*/*})
 
+# Skip shell integration for explicitly uninstalled modules.
+typeset -a enabled_config_files=()
+module_state_home="${XDG_STATE_HOME:-}"
+[[ "$module_state_home" == /* ]] || module_state_home="$HOME/.local/state"
+for file in "${config_files[@]}"; do
+  module_marker="$module_state_home/dotfiles/disabled-modules/${file:h:t}"
+  if [[ ! -e "$module_marker" && ! -L "$module_marker" ]]; then
+    enabled_config_files+=("$file")
+  fi
+done
+config_files=("${enabled_config_files[@]}")
+unset enabled_config_files module_marker module_state_home
+
 # load the path files
 for file in ${(M)config_files:#*/path.zsh}; do
   source "$file"

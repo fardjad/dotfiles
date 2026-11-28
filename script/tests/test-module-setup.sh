@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eu
 
-repo_dir="$(cd "$(dirname "$0")/.." && pwd -P)"
+repo_dir="$(cd "$(dirname "$0")/../.." && pwd -P)"
 test_dir="$(mktemp -d)"
 trap 'rm -rf "$test_dir"' EXIT
 
@@ -40,47 +40,22 @@ ln -s missing "$home/.config/nvim"
 HOME="$home" bash "$repo_dir/lazyvim/install.sh"
 [ "$(readlink "$home/.config/nvim")" = missing ]
 
-# On Linux, remove only the obsolete link created by previous installers.
+# Helper setup links the common scripts.
 home="$test_dir/helper"
-mkdir -p "$home/.helper-scripts"
-ln -s "$repo_dir/helper-scripts/linux/" "$home/.helper-scripts/linux"
 HOME="$home" bash -c 'OSTYPE=linux-gnu; source "$0"' "$repo_dir/helper-scripts/install.sh"
 [ "$(readlink "$home/.helper-scripts/common")" = "$repo_dir/helper-scripts/common/" ]
-[ ! -L "$home/.helper-scripts/linux" ]
-ln -s custom-missing "$home/.helper-scripts/linux"
-HOME="$home" bash -c 'OSTYPE=linux-gnu; source "$0"' "$repo_dir/helper-scripts/install.sh"
-[ "$(readlink "$home/.helper-scripts/linux")" = custom-missing ]
 
-# Kubernetes setup removes only links managed by the former separate modules.
-home="$test_dir/k8s-managed"
+# Kubernetes setup links the module configuration.
+home="$test_dir/k8s"
 mkdir -p "$home/mise/conf.d"
-for module in kubectl helm kubectx; do
-  ln -s "$repo_dir/$module/mise.toml" "$home/mise/conf.d/$module.toml"
-done
-ln -s "$repo_dir/k8s/mise.toml" "$home/mise/conf.d/k8s.toml"
 HOME="$home" MISE_CONFIG_DIR="$home/mise" bash "$repo_dir/k8s/install.sh"
-for module in kubectl helm kubectx; do
-  [ ! -L "$home/mise/conf.d/$module.toml" ]
-done
 [ "$(readlink "$home/mise/conf.d/k8s.toml")" = "$repo_dir/k8s/mise.toml" ]
 
-# User-managed fragments, including dangling links, remain untouched.
-home="$test_dir/k8s-custom"
-mkdir -p "$home/mise/conf.d"
-printf 'user-managed\n' > "$home/mise/conf.d/kubectl.toml"
-ln -s missing "$home/mise/conf.d/helm.toml"
-HOME="$home" MISE_CONFIG_DIR="$home/mise" bash "$repo_dir/k8s/install.sh"
-[ "$(cat "$home/mise/conf.d/kubectl.toml")" = 'user-managed' ]
-[ "$(readlink "$home/mise/conf.d/helm.toml")" = missing ]
-[ "$(readlink "$home/mise/conf.d/k8s.toml")" = "$repo_dir/k8s/mise.toml" ]
-
-# A user-managed k8s config must not cause existing module links to be removed.
+# An existing user-managed Kubernetes config must be left alone.
 home="$test_dir/k8s-conflict"
 mkdir -p "$home/mise/conf.d"
 printf 'user-managed\n' > "$home/mise/conf.d/k8s.toml"
-ln -s "$repo_dir/kubectl/mise.toml" "$home/mise/conf.d/kubectl.toml"
 HOME="$home" MISE_CONFIG_DIR="$home/mise" bash "$repo_dir/k8s/install.sh"
 [ "$(cat "$home/mise/conf.d/k8s.toml")" = 'user-managed' ]
-[ "$(readlink "$home/mise/conf.d/kubectl.toml")" = "$repo_dir/kubectl/mise.toml" ]
 
 printf 'Module setup regression tests passed\n'

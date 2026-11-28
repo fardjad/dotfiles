@@ -9,6 +9,7 @@ Choose a short top-level directory name for the software or configuration it own
 ```text
 example/
   install.sh
+  uninstall.sh          # removes declared packages and managed configuration
   mise.toml             # mise-managed tools, if needed
   Brewfile              # Homebrew-managed packages, if needed
   config.symlink/       # managed configuration, if needed
@@ -27,6 +28,21 @@ source "../script/bootstrap.bash"
 ```
 
 Change directory before sourcing bootstrap, which captures the module directory for relative symlink sources. Call mise and Brew helpers from the module directory; return there first if an earlier step changed directories.
+
+Call `module_enable` after sourcing bootstrap so installing the module re-enables its shell integration. Add an executable `uninstall.sh` that reverses this module's installation steps. For a module with a managed link and mise tools:
+
+```bash
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+
+module_disable
+unlink_managed ./config.symlink "$HOME/.config/example"
+uninstall_mise
+```
+
+Use `uninstall_brew` for the module's Brewfile and put any module-specific cleanup in its own script. Uninstallers must preserve unmanaged files and shared dependency modules and be safe to rerun. Homebrew cask uninstallers can have additional effects.
 
 Make the installer executable with `chmod +x example/install.sh` and commit the executable bit. Setup discovers `install.sh` files at most two directory levels below the repository root; no registration is needed. It runs each path with `bash -c` and stdin from `/dev/null`, so installers must be executable and noninteractive. Avoid paths requiring shell quoting. Setup excludes `*.optional/install.sh`; name the directory `example.optional` to run its installer only explicitly. For a direct run, use `./example/install.sh` or `bash example/install.sh` (substituting the optional directory name when applicable).
 
@@ -47,7 +63,7 @@ Prefer a mise core backend. Before choosing any backend, verify release asset na
 
 Use Homebrew for casks, taps, shell or system integration, and packages without a suitable, trustworthy mise backend or compatible asset. Put Brew-managed packages in the owning module's `Brewfile` and call `brew_bundle_install` from that directory. A module can use both managers for different packages, as [golang](https://github.com/fardjad/dotfiles/blob/master/golang/install.sh) does, but must not declare the same package in mise. Homebrew is a prerequisite outside the Codespaces bootstrap exception.
 
-See the [helper reference](../reference/installer-helpers.md) for mise fragment paths, tool discovery and migration behavior. Never overwrite or symlink the user's global mise `config.toml`.
+See the [helper reference](../reference/installer-helpers.md) for mise fragment paths and tool discovery. Never overwrite or symlink the user's global mise `config.toml`.
 
 ## Add configuration and shell integration
 
@@ -86,10 +102,10 @@ Lint and format snapshots include maintained LazyVim files but exclude its gener
 Install the replacement pre-commit hook with `just install-hooks`; this sets the repository's local `core.hooksPath`.
 
 1. Run `bash -n` on `example/install.sh` and other changed shell scripts. Check the `Brewfile`, local `mise.toml`, symlink sources, referenced commands and URLs, platform guards, and executable bit.
-2. Run focused tests for the changed behavior. Add regression coverage for uncovered bugs and uncertain edges where useful, including first and repeat runs, existing user configuration, and dangling links where relevant. Use temporary homes and stub commands or isolate external state; tests must not install packages or overwrite the real home. [script/test-module-setup.sh](https://github.com/fardjad/dotfiles/blob/master/script/test-module-setup.sh) demonstrates this. Unset inherited mise and XDG config paths so its temporary homes isolate mise configuration:
+2. Run focused tests for the changed behavior. Add regression coverage for uncovered bugs and uncertain edges where useful, including first and repeat runs, existing user configuration, and dangling links where relevant. Use temporary homes and stub commands or isolate external state; tests must not install packages or overwrite the real home. [script/tests/test-module-setup.sh](https://github.com/fardjad/dotfiles/blob/master/script/tests/test-module-setup.sh) demonstrates this. Unset inherited mise and XDG config paths so its temporary homes isolate mise configuration:
 
    ```bash
-   env -u MISE_CONFIG_DIR -u XDG_CONFIG_HOME bash script/test-module-setup.sh
+   env -u MISE_CONFIG_DIR -u XDG_CONFIG_HOME bash script/tests/test-module-setup.sh
    ```
 
    For Zsh/mise startup changes, [zsh/test-mise-startup.sh](https://github.com/fardjad/dotfiles/blob/master/zsh/test-mise-startup.sh) uses a temporary home and requires local `mise`, `zsh` and Homebrew/antidote.

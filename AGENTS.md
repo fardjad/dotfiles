@@ -8,11 +8,19 @@ Documentation is for humans and agents. Do not reference `AGENTS.md` from docume
 
 When asked to address artifact review comments, use the project-local `artifact-review` skill. Its personalization identifies the review helpers and comments.
 
+## User documentation
+
+- Lead with the outcome and value to the user, not the implementation of a script.
+- Describe applications and tools briefly and link to their official sites.
+- Omit installation mechanisms and privilege details unless needed for a user action, prerequisite, or significant consequence.
+- Document installer follow-up actions, warnings, and recovery steps. Keep the [user actions section](docs/user/how-to/install.md#user-actions) current when installer guidance changes.
+- Remove obsolete migration documentation when its corresponding behavior is removed.
+
 ## Installation modules
 
 See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for maintainer workflows and examples.
 
-- Each top-level module owns its installation in `<module>/install.sh`.
+- Each top-level module owns its installation in `<module>/install.sh` and removal in `<module>/uninstall.sh`.
 - `script/setup` automatically discovers `install.sh` files within two directory levels. Do not edit the central setup runner merely to enroll a new top-level module.
 - An installer should start with `#!/usr/bin/env bash`, `set -e`, change to its module directory, then source the shared helpers:
 
@@ -20,6 +28,8 @@ See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for 
   cd "$(dirname "$0")"
   source "../script/bootstrap.bash"
   ```
+
+  Call `module_enable` after sourcing bootstrap. Each uninstaller should reverse its own installer's steps, using the shared bootstrap helpers. Do not directly delete unmanaged configuration, user data, or shared dependency modules. Homebrew cask uninstallers can have additional effects.
 
 - Keep package managers distinct: Brew-managed packages go in the owning module's `Brewfile` and are installed with `brew_bundle_install`; do not duplicate them in mise.
 - Prefer mise by default for versioned CLI tools and runtimes. Put each declaration in the owning top-level module's `mise.toml`, `cd` to that module directory at the start of its installer, then call `mise_install_module` with no arguments. The helper reads the current directory's `mise.toml`; the config is the source of truth for tool selection. Group closely related tools in the module that owns their setup (for example editor support binaries).
@@ -31,7 +41,7 @@ See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for 
 - The user's global `MISE_CONFIG_DIR/config.toml` is regular and user-managed; do not symlink or overwrite it from a module installer.
 - mise is a required, user-installed prerequisite alongside Homebrew. `script/setup` checks for it and activates it; do not install mise from the dotfiles setup.
 - Use shared helpers instead of duplicating behavior: `check_command`, `info`, `fail`, `link_file`, and `remote_bash_install`.
-- Make installers idempotent. Check whether a tool or directory already exists before installing it, and emit an informative message when skipping work.
+- Make installers and uninstallers idempotent. Check whether a tool or directory already exists before installing it, and emit an informative message when skipping work.
 - Remote installers must use `remote_bash_install` so they run with `CI=true` and `SHELL=/bin/false`, avoiding unwanted shell-profile changes.
 
 ## Configuration and shell integration

@@ -4,6 +4,7 @@ set -e
 
 cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
+module_enable
 
 readonly JCODE_REPOSITORY='https://github.com/fardjad/jcode.git'
 readonly JCODE_BRANCH='personalized'
