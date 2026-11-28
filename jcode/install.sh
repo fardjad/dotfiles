@@ -25,6 +25,8 @@ bash "$DOTFILES/python/install.sh"
 bash "$DOTFILES/bun/install.sh"
 python_bin="$(mise -C "$DOTFILES/python" which python3 --tool python)"
 [ -x "$python_bin" ] || fail 'mise did not provide Python'
+bun_bin="$(mise -C "$DOTFILES/bun" which bun --tool bun)"
+[ -x "$bun_bin" ] || fail 'mise did not provide Bun'
 export PATH="$(dirname "$python_bin"):$PATH"
 
 "$DOTFILES/just/install.sh"
@@ -47,5 +49,5 @@ fi
 (
   cd "$JCODE_SOURCE_DIR"
   just install-patched-version
-  "$python_bin" tools/scripts/setup_assets.py
+  "$bun_bin" tools/scripts/setup_assets.ts
 )
