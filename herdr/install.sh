@@ -17,10 +17,13 @@ mkdir -p "$config_dir"
 link_file "herdr.symlink/config.toml" "$config_dir/config.toml"
 
 bash ../python/install.sh
+bash ../rust/install.sh
 mise_install_module
 
 # Resolve tools through their owning module configs even without shell activation.
 herdr_bin="$(mise which herdr --tool herdr)"
 python_bin="$(mise -C "$DOTFILES/python" which python3 --tool python)"
-[ -x "$herdr_bin" ] && [ -x "$python_bin" ] || fail 'mise did not provide Herdr and Python executables'
+cargo_bin="$(mise -C "$DOTFILES/rust" which cargo --tool rust)"
+[ -x "$herdr_bin" ] && [ -x "$python_bin" ] && [ -x "$cargo_bin" ] || fail 'mise did not provide Herdr, Python and Cargo executables'
+export PATH="$(dirname "$cargo_bin"):$PATH"
 HERDR_BIN="$herdr_bin" "$python_bin" ./install-plugins.py

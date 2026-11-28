@@ -27,6 +27,10 @@ test: (_super-linter "test")
 test-startup:
     bash zsh/test-mise-startup.sh
 
+# Create an Ubuntu VM and test the full installation; downloads dependencies and keeps the VM.
+test-vm:
+    {{ if os() == "windows" { "python" } else { "python3" } }} script/vm-test/run.py
+
 # Build documentation in an isolated container snapshot.
 docs-check: (_super-linter "docs-check")
 

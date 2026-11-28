@@ -116,3 +116,13 @@ Install the replacement pre-commit hook with `just install-hooks`; this sets the
    For Zsh/mise startup changes, [zsh/test-mise-startup.sh](https://github.com/fardjad/dotfiles/blob/master/zsh/test-mise-startup.sh) uses a temporary home and requires local `mise`, `zsh` and Homebrew/antidote.
 3. Run a targeted installer only when its installation, network, configuration and privilege effects are intended. Do not run `script/setup` for routine validation: it can install or upgrade software across all non-optional modules.
 4. Update user-facing documentation with installations, optional status, prerequisites, platform limitations, configuration destinations, side effects, and any relevant manual steps and rerun behavior.
+
+## Test an installation in a VM
+
+Install [Multipass](https://canonical.com/multipass), Git, Python 3.11 or newer, and Just on the host. Run `just test-vm` from the repository root. It creates an Ubuntu 24.04 VM using the host architecture, with 4 CPUs, 8 GB of memory, and a 60 GB disk. Provisioning and installation download packages and source code.
+
+The VM receives a copy of the working tree, including uncommitted changes, rather than a host filesystem mount. The copy excludes Git-ignored files, dotenv files, and common secret filenames. Filename filters cannot detect secrets embedded in source or stored under other names; review the checkout before running the test.
+
+Cloud-init installs the documented prerequisites and Podman. Its Docker-compatible system socket is available only inside the VM; membership in its `docker` group grants root-equivalent access there. The test runs the full bulk installer and checks the Docker CLI and interactive Zsh. Setup output is saved in `~/.local/state/dotfiles/` inside the VM. Provisioning output is in `/var/log/cloud-init-output.log`.
+
+The runner prints the VM name and keeps the VM on success or failure. Use `multipass shell <name>` to inspect it and `multipass delete <name>` to remove it when finished. To immediately free its disk space on Multipass versions that retain deleted instances, use `multipass delete --purge <name>` instead. This test does not exercise macOS or WSL-specific behavior.

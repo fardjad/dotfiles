@@ -28,10 +28,14 @@ python_bin="$(mise -C "$DOTFILES/python" which python3 --tool python)"
 [ -x "$python_bin" ] || fail 'mise did not provide Python'
 bun_bin="$(mise -C "$DOTFILES/bun" which bun --tool bun)"
 [ -x "$bun_bin" ] || fail 'mise did not provide Bun'
-export PATH="$(dirname "$python_bin"):$PATH"
 
 "$DOTFILES/just/install.sh"
 "$DOTFILES/rust/install.sh"
+just_bin="$(mise -C "$DOTFILES/just" which just --tool just)"
+[ -x "$just_bin" ] || fail 'mise did not provide just'
+cargo_bin="$(mise -C "$DOTFILES/rust" which cargo --tool rust)"
+[ -x "$cargo_bin" ] || fail 'mise did not provide Cargo'
+export PATH="$(dirname "$python_bin"):$(dirname "$bun_bin"):$(dirname "$just_bin"):$(dirname "$cargo_bin"):$PATH"
 
 if [ -d "$JCODE_SOURCE_DIR/.git" ]; then
   if [ -n "$(git -C "$JCODE_SOURCE_DIR" status --porcelain)" ]; then

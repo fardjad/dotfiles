@@ -1,0 +1,72 @@
+#cloud-config
+package_update: true
+packages:
+  - bash
+  - build-essential
+  - ca-certificates
+  - curl
+  - file
+  - git
+  - libssl-dev
+  - podman
+  - pkg-config
+  - procps
+  - sudo
+  - zsh
+
+write_files:
+  - path: /etc/profile.d/vm-test.sh
+    permissions: '0644'
+    content: |
+      if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+      fi
+      export PATH="$HOME/.local/bin:$PATH"
+      export DOCKER_HOST=unix:///run/podman/podman.sock
+  - path: /etc/zprofile
+    permissions: '0644'
+    content: |
+      # Zsh does not source /etc/profile; load the system login environment.
+      for profile in /etc/profile.d/*.sh(N); do
+        . "$profile"
+      done
+      unset profile
+  - path: /etc/systemd/system/podman.socket.d/10-docker-group.conf
+    permissions: '0644'
+    content: |
+      [Socket]
+      SocketGroup=docker
+      SocketMode=0660
+  - path: /usr/local/sbin/vm-test-provision
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      # The system Podman API grants root-equivalent access to this group.
+      groupadd -f docker
+      usermod -aG docker ubuntu
+      systemctl daemon-reload
+      systemctl enable podman.socket
+      systemctl restart podman.socket
+
+      # Ubuntu's packaged Zsh uses /etc/zsh/zprofile; Homebrew Zsh may use
+      # /etc/zprofile directly. Install the bridge after apt has run.
+      if ! grep -Fqx '. /etc/zprofile' /etc/zsh/zprofile 2>/dev/null; then
+        printf '\n. /etc/zprofile\n' >> /etc/zsh/zprofile
+      fi
+
+      # Use the official installers as the non-root VM user. The stock Ubuntu
+      # account has passwordless sudo for the Homebrew bootstrap.
+      sudo -u ubuntu -H env NONINTERACTIVE=1 /bin/bash -o pipefail -c \
+        'curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh | /bin/bash'
+      sudo -u ubuntu -H /bin/bash -o pipefail -c \
+        'curl -fsSL https://mise.run | sh'
+
+      test -x /home/linuxbrew/.linuxbrew/bin/brew
+      test -x /home/ubuntu/.local/bin/mise
+      sudo -u ubuntu -H curl --fail --silent --show-error --max-time 30 \
+        --unix-socket /run/podman/podman.sock http://localhost/_ping > /dev/null
+
+runcmd:
+  - [ /bin/bash, /usr/local/sbin/vm-test-provision ]

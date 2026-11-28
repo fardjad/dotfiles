@@ -22,6 +22,88 @@ HOME="$home" bash "$repo_dir/jcode/install.sh"
 HOME="$home" bash "$repo_dir/jcode/install.sh"
 [ "$(cat "$home/.jcode/config.toml.backup")" = 'existing config' ]
 
+# A source build must find the mise-managed tools without shell activation.
+fixture="$test_dir/jcode-source-fixture"
+home="$test_dir/jcode-source-home"
+mkdir -p "$fixture/script" "$fixture/jcode" "$fixture/bin" "$home/.jcode/source/.git"
+cp "$repo_dir/script/bootstrap.bash" "$fixture/script/"
+cp "$repo_dir/jcode/install.sh" "$fixture/jcode/"
+cp -R "$repo_dir/jcode/jcode.symlink" "$fixture/jcode/"
+for tool in python bun just rust; do
+  mkdir -p "$fixture/$tool" "$fixture/tools/$tool/bin"
+  printf '#!/bin/sh\nexit 0\n' > "$fixture/$tool/install.sh"
+  chmod +x "$fixture/$tool/install.sh"
+done
+cat > "$fixture/bin/mise" <<'EOF'
+#!/bin/sh
+[ "$1" = -C ] && shift 2
+[ "$1" = which ] && shift
+case "$1" in
+  python3) printf '%s/python/bin/python3\n' "$TEST_TOOLS" ;;
+  bun) printf '%s/bun/bin/bun\n' "$TEST_TOOLS" ;;
+  just) printf '%s/just/bin/just\n' "$TEST_TOOLS" ;;
+  cargo) printf '%s/rust/bin/cargo\n' "$TEST_TOOLS" ;;
+  *) exit 1 ;;
+esac
+EOF
+cat > "$fixture/bin/git" <<'EOF'
+#!/bin/sh
+[ "$1" = -C ] && shift 2
+case "$1" in
+  status) exit 0 ;;
+  branch) printf 'personalized\n' ;;
+  *) exit 1 ;;
+esac
+EOF
+cat > "$fixture/tools/just/bin/just" <<'EOF'
+#!/bin/sh
+[ "$1" = install-patched-version ] || exit 1
+[ "$(command -v python3)" = "$TEST_TOOLS/python/bin/python3" ] || exit 1
+[ "$(command -v bun)" = "$TEST_TOOLS/bun/bin/bun" ] || exit 1
+[ "$(command -v cargo)" = "$TEST_TOOLS/rust/bin/cargo" ] || exit 1
+printf 'built\n' > "$HOME/.jcode/built"
+EOF
+cat > "$fixture/tools/bun/bin/bun" <<'EOF'
+#!/bin/sh
+[ "$1" = tools/scripts/setup_assets.ts ] || exit 1
+printf 'assets\n' > "$HOME/.jcode/assets"
+EOF
+printf '#!/bin/sh\nexit 0\n' > "$fixture/tools/python/bin/python3"
+printf '#!/bin/sh\nexit 0\n' > "$fixture/tools/rust/bin/cargo"
+chmod +x "$fixture/bin/"* "$fixture/tools/"*/bin/*
+HOME="$home" TEST_TOOLS="$fixture/tools" PATH="$fixture/bin:/usr/bin:/bin" /bin/bash "$fixture/jcode/install.sh"
+[ "$(cat "$home/.jcode/built")" = built ]
+[ "$(cat "$home/.jcode/assets")" = assets ]
+
+# Herdr plugin builds must find the managed Cargo without shell activation.
+home="$test_dir/herdr-source-home"
+mkdir -p "$fixture/herdr" "$fixture/tools/herdr/bin" "$home"
+cp "$repo_dir/herdr/install.sh" "$repo_dir/herdr/install-plugins.py" "$repo_dir/herdr/mise.toml" "$fixture/herdr/"
+cp -R "$repo_dir/herdr/herdr.symlink" "$fixture/herdr/"
+cat > "$fixture/bin/mise" <<'EOF'
+#!/bin/sh
+if [ "$1" = --yes ]; then [ "$2" = install ] && exit 0; exit 1; fi
+if [ "$1" = -C ]; then shift 2; fi
+[ "$1" = which ] && shift
+case "$1" in
+  python3) printf '%s/python/bin/python3\n' "$TEST_TOOLS" ;;
+  cargo) printf '%s/rust/bin/cargo\n' "$TEST_TOOLS" ;;
+  herdr) printf '%s/herdr/bin/herdr\n' "$TEST_TOOLS" ;;
+  *) exit 1 ;;
+esac
+EOF
+cat > "$fixture/tools/python/bin/python3" <<'EOF'
+#!/bin/sh
+[ "$1" = ./install-plugins.py ] || exit 1
+[ "$(command -v cargo)" = "$TEST_TOOLS/rust/bin/cargo" ] || exit 1
+[ "$HERDR_BIN" = "$TEST_TOOLS/herdr/bin/herdr" ] || exit 1
+printf 'plugins\n' > "$HOME/plugins-installed"
+EOF
+printf '#!/bin/sh\nexit 0\n' > "$fixture/tools/herdr/bin/herdr"
+chmod +x "$fixture/bin/mise" "$fixture/tools/python/bin/python3" "$fixture/tools/herdr/bin/herdr"
+HOME="$home" TEST_TOOLS="$fixture/tools" PATH="$fixture/bin:/usr/bin:/bin" /bin/bash "$fixture/herdr/install.sh"
+[ "$(cat "$home/plugins-installed")" = plugins ]
+
 # Neovim data should not block linking a missing configuration.
 home="$test_dir/lazyvim"
 mkdir -p "$home/.local/share/nvim"

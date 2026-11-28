@@ -48,9 +48,9 @@ Herdr's built-in sidebar still uses `prefix+b`. Configure the file Sidebar's pos
 
 Run `bash herdr/install.sh` from the dotfiles repository to install Herdr and the declared plugins. Plugin installation runs upstream build hooks without prompting; review and trust the sources first. Do not run another plugin manager at the same time.
 
-Healthy plugins are left as installed, not updated. Missing or unhealthy plugins are reinstalled, and disabled plugins stay disabled. Setup stops if a plugin belongs to a different source or the plugin registry is inconsistent. Resolve the conflict before retrying. Navigator needs Cargo on `PATH`; Sidebar may also need Rust if a prebuilt binary is unavailable.
+Healthy plugins are left as installed, not updated. Missing or unhealthy plugins are reinstalled, and disabled plugins stay disabled. Setup stops if a plugin belongs to a different source or the plugin registry is inconsistent. Resolve the conflict before retrying. The module installer provides Cargo for Navigator and Sidebar builds.
 
-To run only the plugin installer, use `HERDR_BIN=/path/to/herdr python3 herdr/install-plugins.py` with Python 3.11 or newer. Add plugin declarations to `herdr/plugins.toml` as `[[plugin]]` entries with an `id` and GitHub `source`.
+To run only the plugin installer, use `HERDR_BIN=/path/to/herdr python3 herdr/install-plugins.py` with Python 3.11 or newer and Cargo on `PATH`. Add plugin declarations to `herdr/plugins.toml` as `[[plugin]]` entries with an `id` and GitHub `source`.
 
 ## Change shortcuts
 
