@@ -13,3 +13,4 @@ eval "$mise_env"
 npm install -g corepack@latest
 npm install -g npm@latest
 corepack enable
+mise reshim
