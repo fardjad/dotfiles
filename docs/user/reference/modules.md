@@ -1,6 +1,6 @@
 # Module catalog
 
-See [installation](../how-to/install.md) and [module configuration](configuration.md) for shared setup behavior.
+See [installation and uninstallation](../how-to/install.md) and [module configuration](configuration.md) for shared setup behavior.
 
 ## Shell and terminal
 
@@ -11,7 +11,7 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 - [tmux](modules/tmux.md)
 - [herdr](modules/herdr.md)
 - [ghostty](modules/ghostty.md)
-- `terminal-browser`: installs the Homebrew cask on macOS; skips other systems.
+- [terminal-browser](modules/terminal-browser.md)
 
 ## Languages and runtimes
 
@@ -36,19 +36,19 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 - [gh](modules/gh.md)
 - [jq](modules/jq.md)
 - [just](modules/just.md)
-- `k9s`: installs the Homebrew formula.
+- [k9s](modules/k9s.md)
 - [lazygit](modules/lazygit.md)
 - [mdfried](modules/mdfried.md)
 - [ripgrep](modules/ripgrep.md)
 - [rtk](modules/rtk.md)
 - [sfw](modules/sfw.md)
-- `tailscale`: installs the Homebrew CLI formula, separate from the optional macOS app.
+- [tailscale](modules/tailscale.md)
 - [tlrc](modules/tlrc.md)
 
 ## Development environments
 
 - [jcode](modules/jcode.md)
-- `omp`: installs Oh My Pi through mise and links its configuration. An existing `omp` earlier in `PATH` takes precedence.
+- [omp](modules/omp.md)
 - [lazyvim](modules/lazyvim.md)
 - [docker](modules/docker.md)
 - [k8s](modules/k8s.md)
@@ -64,4 +64,4 @@ See [installation](../how-to/install.md) and [module configuration](configuratio
 Optional modules are excluded from bulk setup. Install one with `bash ~/.dotfiles/<module>/install.sh`, replacing `<module>` with its directory name.
 
 - [macos-personal.optional](modules/macos-personal.optional.md): personal tools and apps; macOS only.
-- `macos-work.optional`: work tools and apps; macOS only.
+- [macos-work.optional](modules/macos-work.optional.md): work tools and apps; macOS only.

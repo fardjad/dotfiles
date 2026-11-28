@@ -1,3 +1,3 @@
 # jq
 
-The module installs the latest jq from `jqlang/jq` through mise, using the configured release asset pattern.
+[jq](https://jqlang.org/) is a command-line processor for JSON data.

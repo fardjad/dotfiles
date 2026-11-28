@@ -1,3 +1,5 @@
 # Bash
 
-The installer installs Homebrew Bash and uses sudo to add its path to `/etc/shells` if absent. It does not change the login shell.
+[Bash](https://www.gnu.org/software/bash/) is a command-line shell and scripting language.
+
+This module makes Bash an available login shell by adding its path to `/etc/shells` if absent. It does not change the user's login shell.

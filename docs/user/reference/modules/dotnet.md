@@ -1,3 +1,5 @@
 # .NET
 
-The module declares .NET 10 through mise.
+[.NET](https://dotnet.microsoft.com/) is a development platform and runtime for building applications.
+
+The module provides .NET 10.

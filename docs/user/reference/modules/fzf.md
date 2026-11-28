@@ -1,3 +1,3 @@
 # fzf
 
-The module installs the latest fzf from `junegunn/fzf` through mise.
+[fzf](https://github.com/junegunn/fzf) is a command-line fuzzy finder for interactively selecting items.

@@ -1,3 +1,3 @@
 # ripgrep
 
-The module installs the latest ripgrep from `BurntSushi/ripgrep` through mise.
+[ripgrep](https://github.com/BurntSushi/ripgrep) searches files for patterns from the command line. The module provides the latest ripgrep.

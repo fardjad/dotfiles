@@ -1,3 +1,3 @@
 # gh
 
-The module installs the latest GitHub CLI from `cli/cli` through mise.
+[GitHub CLI](https://cli.github.com/) (`gh`) lets you work with GitHub from the command line.

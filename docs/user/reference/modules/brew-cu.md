@@ -1,3 +1,3 @@
 # brew-cu
 
-The module adds the `buo/cask-upgrade` Homebrew tap on macOS only.
+[brew-cask-upgrade](https://github.com/buo/homebrew-cask-upgrade) upgrades installed Homebrew casks. This module is available on macOS only.

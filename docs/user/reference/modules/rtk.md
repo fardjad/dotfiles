@@ -1,3 +1,3 @@
 # rtk
 
-The module installs the latest RTK from `rtk-ai/rtk` through mise. Its configured release asset pattern targets macOS and Linux on aarch64 or x86-64; Linux assets may use GNU libc or musl.
+[RTK](https://github.com/rtk-ai/rtk) is a CLI proxy that reduces command output for AI coding assistants. The module provides the latest RTK for macOS and Linux on aarch64 or x86-64; Linux supports GNU libc or musl.

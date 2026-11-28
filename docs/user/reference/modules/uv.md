@@ -1,3 +1,5 @@
 # uv
 
-The module declares the latest uv through mise using the `astral-sh/uv` GitHub backend.
+[uv](https://docs.astral.sh/uv/) is a Python package and project manager.
+
+The module provides the latest uv.
