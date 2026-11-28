@@ -18,5 +18,5 @@ bin = "docker-compose"
 version = "latest"
 auto_update = true
 postinstall = { run = '''config="$MISE_CONFIG_FILE"; if [ -L "$config" ]; then target="$(readlink "$config")"; case "$target" in /*) config="$target" ;; *) config="$(dirname "$config")/$target" ;; esac; fi; bash "$(dirname "$config")/sync-plugin.sh" docker-buildx''', when = "always" }
-asset_pattern = 'buildx-v{{version}}.{{os(macos="darwin")}}-{{arch(x64="amd64")}}'
+asset_pattern = 'buildx-v{{ version }}.{{os(macos="darwin")}}-{{arch(x64="amd64")}}'
 bin = "docker-buildx"
