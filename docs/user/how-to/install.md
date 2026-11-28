@@ -9,6 +9,33 @@ Install Git, curl, Bash, sudo, [Homebrew](https://brew.sh), and [mise](https://m
 !!! warning "Linux prerequisites"
     Install the distribution's Zsh package. A `/etc/zprofile` is needed to load scripts in `/etc/profile.d/` globally.
 
+## Manage modules interactively
+
+After cloning the repository, install the manager before choosing modules:
+
+```bash
+bash ~/.dotfiles/dotfiles-manager/install.sh
+~/.local/bin/dotfiles-manager
+```
+
+The installer also installs Python and uv and downloads the manager's dependencies. Bulk setup installs the manager before the other modules. Once `~/.local/bin` is on your `PATH`, run `dotfiles-manager` directly.
+
+Select a module to install, upgrade, uninstall, enable, or disable it. The install button changes to **Upgrade** when the manager has a record of a successful installation, including one run outside the manager. Upgrade uses the module's upgrade procedure when available; otherwise it reruns installation, which may not upgrade every tool. For an unrecorded module, the button runs installation.
+
+View a module's documentation by highlighting it when no modules are selected, or by selecting it alone. Press Space or Enter to select modules, or use **Select visible** and **Clear selection**. A batch runs selected modules one at a time and stops at the first failure; review the results for modules that did not run. With no selection, an action applies to the highlighted module.
+
+Use `j` and `k` to navigate lists or scroll content, `g` and `G` to jump to the beginning or end, and `h` and `l` to focus the list or details pane. Press `/` to search and Escape to leave the filter. Press `?` outside a text field, or F1 anywhere in the main interface, for all keyboard shortcuts. Module action shortcuts open the same confirmation as their buttons.
+
+The record shows that an installer completed, not that every tool is still present. Installations from before tracking began are unrecorded. Review the operation output for warnings and follow-up actions, even when the command succeeds. Commands can request terminal input or administrator approval.
+
+The shell integration button enables or disables the selected modules for new Zsh sessions. For mixed selections, it toggles each module's current state; modules without shell integration are skipped. This does not change installed packages or installation records. Restart the terminal to apply the change. A module installer enables its shell integration again.
+
+Press F5 to see the path of the private session log; the path is also printed when the manager exits. The log records operation requests, confirmations, commands, results, and captured stdout and stderr across the session. Individual operation logs are also kept. By default, logs are under `~/.local/state/dotfiles/dotfiles-manager/`; an absolute `XDG_STATE_HOME` changes that location. Removing the manager leaves the logs and the shared Python and uv modules in place.
+
+In **History & output**, choose **Clear history** and confirm to remove the current session's displayed history and delete saved manager session and operation logs. The current session log is emptied and continues recording. Close other manager sessions first. Deletion cannot be undone; if it fails, some logs may already have been removed.
+
+Typed input and output written directly to the terminal, such as some password prompts, are not captured. Scripts can still print sensitive information; review logs before sharing them.
+
 ## Install the standard modules
 
 Clone the repository and set up the standard modules. Optional modules are excluded:

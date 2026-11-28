@@ -52,6 +52,7 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 - [lazyvim](modules/lazyvim.md)
 - [docker](modules/docker.md)
 - [k8s](modules/k8s.md)
+- [dotfiles-manager](../how-to/install.md#manage-modules-interactively)
 
 ## System configuration
 

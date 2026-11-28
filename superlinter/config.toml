@@ -6,8 +6,8 @@ exclude = [
 zsh_files = ["zsh/zshrc.symlink"]
 
 [test]
-python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts"]
-shell_suites = ["script/tests/test-module-setup.sh", "script/tests/test-module-uninstall.sh", "zsh/test-mise-startup.sh"]
+python_dirs = ["superlinter", "herdr", ".agents/skills/safe-dotenv/scripts", "dotfiles-manager"]
+shell_suites = ["script/tests/test-module-setup.sh", "script/tests/test-module-uninstall.sh", "dotfiles-manager/test-bootstrap.sh", "zsh/test-mise-startup.sh"]
 
 [test.environment]
 TEST_BREW_PREFIX = "/opt/dotfiles-test"

@@ -12,7 +12,7 @@ When asked to address artifact review comments, use the project-local `artifact-
 
 - Lead with the outcome and value to the user, not the implementation of a script.
 - Describe applications and tools briefly and link to their official sites.
-- Omit installation mechanisms and privilege details unless needed for a user action, prerequisite, or significant consequence.
+- Do not describe internal installation methods or package-manager choices in user documentation. Include prerequisites, significant effects, and commands users must run.
 - Document installer follow-up actions, warnings, and recovery steps. Keep the [user actions section](docs/user/how-to/install.md#user-actions) current when installer guidance changes.
 - Remove obsolete migration documentation when its corresponding behavior is removed.
 
@@ -21,7 +21,7 @@ When asked to address artifact review comments, use the project-local `artifact-
 See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for maintainer workflows and examples.
 
 - Each top-level module owns its installation in `<module>/install.sh` and removal in `<module>/uninstall.sh`.
-- `script/setup` automatically discovers `install.sh` files within two directory levels. Do not edit the central setup runner merely to enroll a new top-level module.
+- `script/setup` installs the module manager first and automatically discovers the remaining `install.sh` files within two directory levels. Do not edit the central setup runner merely to enroll a new top-level module. If upgrading needs different steps, add an executable `<module>/upgrade.sh`; otherwise the manager reruns `install.sh`.
 - An installer should start with `#!/usr/bin/env bash`, `set -e`, change to its module directory, then source the shared helpers:
 
   ```bash
@@ -30,6 +30,8 @@ See the [module creation guide](docs/maintainers/how-to/create-a-module.md) for 
   ```
 
   Call `module_enable` after sourcing bootstrap. Each uninstaller should reverse its own installer's steps, using the shared bootstrap helpers. Do not directly delete unmanaged configuration, user data, or shared dependency modules. Homebrew cask uninstallers can have additional effects.
+
+  The lifecycle helpers reserve the shell's `EXIT` trap for install and uninstall records. Do not override it; use a separate subprocess for cleanup requiring its own trap.
 
 - Keep package managers distinct: Brew-managed packages go in the owning module's `Brewfile` and are installed with `brew_bundle_install`; do not duplicate them in mise.
 - Prefer mise by default for versioned CLI tools and runtimes. Put each declaration in the owning top-level module's `mise.toml`, `cd` to that module directory at the start of its installer, then call `mise_install_module` with no arguments. The helper reads the current directory's `mise.toml`; the config is the source of truth for tool selection. Group closely related tools in the module that owns their setup (for example editor support binaries).

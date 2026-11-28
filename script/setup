@@ -51,10 +51,12 @@ check_brew_doctor() {
 
 run_installers() {
   info 'running installers'
-  find -H "$DOTFILES" -maxdepth 2 -name 'install.sh' -not -path '*.git*' -not -path '*.optional/install.sh' \
-    | while read -r installer; do
+  info 'installing module manager first'
+  bash "$DOTFILES/dotfiles-manager/install.sh" < /dev/null
+  find -H "$DOTFILES" -maxdepth 2 -name 'install.sh' -not -path '*.git*' -not -path '*.optional/install.sh' -not -path "$DOTFILES/dotfiles-manager/install.sh" \
+    | while IFS= read -r installer; do
       info "running ${installer}..."
-      bash < /dev/null -c "$installer"
+      bash "$installer" < /dev/null
     done
 }
 

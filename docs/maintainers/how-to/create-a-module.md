@@ -10,6 +10,7 @@ Choose a short top-level directory name for the software or configuration it own
 example/
   install.sh
   uninstall.sh          # removes declared packages and managed configuration
+  upgrade.sh            # optional dedicated upgrade
   mise.toml             # mise-managed tools, if needed
   Brewfile              # Homebrew-managed packages, if needed
   config.symlink/       # managed configuration, if needed
@@ -31,6 +32,8 @@ Change directory before sourcing bootstrap, which captures the module directory 
 
 Call `module_enable` after sourcing bootstrap so installing the module re-enables its shell integration. Add an executable `uninstall.sh` that reverses this module's installation steps. For a module with a managed link and mise tools:
 
+The lifecycle helpers reserve the shell's `EXIT` trap to record completed installs and uninstalls. Do not replace it in a module script. Run cleanup that needs its own `EXIT` trap in a separate subprocess.
+
 ```bash
 #!/usr/bin/env bash
 set -e
@@ -44,7 +47,9 @@ uninstall_mise
 
 Use `uninstall_brew` for the module's Brewfile and put any module-specific cleanup in its own script. Uninstallers must preserve unmanaged files and shared dependency modules and be safe to rerun. Homebrew cask uninstallers can have additional effects.
 
-Make the installer executable with `chmod +x example/install.sh` and commit the executable bit. Setup discovers `install.sh` files at most two directory levels below the repository root; no registration is needed. It runs each path with `bash -c` and stdin from `/dev/null`, so installers must be executable and noninteractive. Avoid paths requiring shell quoting. Setup excludes `*.optional/install.sh`; name the directory `example.optional` to run its installer only explicitly. For a direct run, use `./example/install.sh` or `bash example/install.sh` (substituting the optional directory name when applicable).
+Make the installer executable with `chmod +x example/install.sh` and commit the executable bit. Setup installs the module manager first, then discovers other `install.sh` files at most two directory levels below the repository root. It runs each script with stdin from `/dev/null`, so installers must be noninteractive. Setup excludes `*.optional/install.sh`; name the directory `example.optional` to run its installer only explicitly. For a direct run, use `./example/install.sh` or `bash example/install.sh` (substituting the optional directory name when applicable).
+
+The interactive manager runs `upgrade.sh` when present, or reruns `install.sh` otherwise. Use a dedicated upgrade script when installation does not perform the intended update. It may also be run directly with Bash.
 
 Optional installer discovery does not disable shell loading: a top-level `.optional` directory's `*.zsh` files remain eligible. Zsh filters out directories matching `*.disable*`.
 
