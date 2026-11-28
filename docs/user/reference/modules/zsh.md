@@ -8,6 +8,7 @@ When Homebrew Zsh is the current login shell, uninstalling changes it to `/bin/z
 
 The configuration loads top-level module `*.zsh` files, excluding `node_modules`, `script`, paths containing `.disable`, and modules disabled by their uninstallers. This includes configuration-only modules.
 
-Zsh uses mise shims instead of adding every active tool directory to `PATH`. Shims select the tool version for the current directory, but mise environment variables and directory-change hooks are not applied to the shell. Use `mise exec -- <command>` when a command needs the full mise environment. Run `mise reshim` after installing global executables outside mise, and restart existing terminal sessions to remove old activation hooks.
+Zsh uses mise shims instead of adding every active tool directory to `PATH`. Shims select the tool version for the current directory, but mise environment variables and directory-change hooks are not applied to the shell. Use `mise exec -- <command>` when a command needs the full mise environment.
+Run `mise reshim` after installing global executables outside mise, and restart existing terminal sessions to remove old activation hooks.
 
 Zsh removes duplicate `PATH` entries, keeping the first occurrence, including entries inherited from the parent shell.

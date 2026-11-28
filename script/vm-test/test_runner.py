@@ -1,13 +1,13 @@
 import contextlib
 import io
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import run as runner
@@ -26,7 +26,7 @@ class CheckoutArchiveTests(unittest.TestCase):
         self.git("init", "--quiet")
 
     def git(self, *args):
-        subprocess.run(["git", *args], cwd=self.root, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
 
     def put(self, relative, content):
         path = self.root / relative
@@ -44,8 +44,15 @@ class CheckoutArchiveTests(unittest.TestCase):
         program = self.put("program.sh", b"old version\n")
         program.chmod(0o755)
         self.put("deleted.txt", b"deleted\n")
-        for path in (".env.staging", ".envrc", "service.env.local", "keys/private.key",
-                     ".ssh/config", "app/credentials.json", ".config/gcloud/config"):
+        for path in (
+            ".env.staging",
+            ".envrc",
+            "service.env.local",
+            "keys/private.key",
+            ".ssh/config",
+            "app/credentials.json",
+            ".config/gcloud/config",
+        ):
             self.put(path, b"private fixture\n")
         self.git("add", "-f", "--", ".")
         self.git("update-index", "--chmod=+x", "--", "program.sh")
@@ -57,9 +64,15 @@ class CheckoutArchiveTests(unittest.TestCase):
         self.put("script/vm-test/guest-test.sh", b"guest test\n")
 
         with self.archive() as archive:
-            self.assertEqual(set(archive.getnames()), {
-                ".gitignore", "program.sh", "new file.txt", "script/vm-test/guest-test.sh",
-            })
+            self.assertEqual(
+                set(archive.getnames()),
+                {
+                    ".gitignore",
+                    "program.sh",
+                    "new file.txt",
+                    "script/vm-test/guest-test.sh",
+                },
+            )
             self.assertEqual(archive.extractfile("program.sh").read(), b"modified version\n")
             self.assertEqual(archive.getmember("program.sh").mode & 0o777, 0o755)
             self.assertEqual(archive.extractfile("new file.txt").read(), b"untracked\n")
@@ -88,8 +101,13 @@ class CheckoutArchiveTests(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Git symlink placeholders are specific to Windows")
     def test_windows_git_symlink_placeholder_is_archived_as_a_symlink(self):
         target = b"relative/target"
-        object_id = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=self.root,
-                                   input=target, stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+        object_id = (
+            subprocess.run(
+                ["git", "hash-object", "-w", "--stdin"], cwd=self.root, input=target, stdout=subprocess.PIPE, check=True
+            )
+            .stdout.decode()
+            .strip()
+        )
         self.git("update-index", "--add", "--cacheinfo", f"120000,{object_id},link")
         self.put("link", target)
         with self.archive() as archive:
@@ -106,10 +124,13 @@ class CheckoutArchiveTests(unittest.TestCase):
             return real_run(args, **kwargs)
 
         stdout, stderr = io.StringIO(), io.StringIO()
-        with (patch.object(runner, "ROOT", self.root),
-              patch.object(runner.shutil, "which", return_value="available"),
-              patch.object(runner.subprocess, "run", side_effect=run_or_fail_launch),
-              contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr)):
+        with (
+            patch.object(runner, "ROOT", self.root),
+            patch.object(runner.shutil, "which", return_value="available"),
+            patch.object(runner.subprocess, "run", side_effect=run_or_fail_launch),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
             result = runner.main()
         self.assertEqual(result, 1)
         self.assertIn("Command failed", stderr.getvalue())

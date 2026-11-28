@@ -1,11 +1,12 @@
 """Isolated plugin installer regression tests, with no Herdr server or installs."""
+
 import importlib.util
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
@@ -27,7 +28,15 @@ class InstallerTests(unittest.TestCase):
         fake_herdr = self.root / "fake-herdr"
         fake_herdr.write_text("#!/bin/sh\nexit 0\n")
         fake_herdr.chmod(0o755)
-        self.environ = mock.patch.dict(os.environ, {"HOME": str(self.root), "XDG_CONFIG_HOME": str(self.config.parent), "XDG_STATE_HOME": str(self.state_root), "HERDR_BIN": str(fake_herdr)})
+        self.environ = mock.patch.dict(
+            os.environ,
+            {
+                "HOME": str(self.root),
+                "XDG_CONFIG_HOME": str(self.config.parent),
+                "XDG_STATE_HOME": str(self.state_root),
+                "HERDR_BIN": str(fake_herdr),
+            },
+        )
         self.environ.start()
         self.addCleanup(self.environ.stop)
         self.installs = []
@@ -49,21 +58,41 @@ class InstallerTests(unittest.TestCase):
 
     def run_command(self, args, **kwargs):
         if args[1:3] == ["plugin", "list"]:
-            output = self.list_override if self.list_override is not None else {"result": {"type": "plugin_list", "plugins": self.entries()}}
+            output = (
+                self.list_override
+                if self.list_override is not None
+                else {"result": {"type": "plugin_list", "plugins": self.entries()}}
+            )
             return subprocess.CompletedProcess(args, 0, json.dumps(output), "")
         if args[1:4] == ["plugin", "install", "--yes"]:
             source = args[4]
             self.installs.append(source)
             if self.install_failure:
                 raise subprocess.CalledProcessError(1, args)
-            ident = {"plannotator/herdr-annotate": "annotate",
-                     "alexarthurs/herdr-sidebar/plugins/herdr-sidebar": "herdr-sidebar"}.get(source, source.rsplit("/", 1)[-1])
+            ident = {
+                "plannotator/herdr-annotate": "annotate",
+                "alexarthurs/herdr-sidebar/plugins/herdr-sidebar": "herdr-sidebar",
+            }.get(source, source.rsplit("/", 1)[-1])
             root = self.root / ident
             root.mkdir(exist_ok=True)
             manifest = root / "herdr-plugin.toml"
-            manifest.write_text('id = "' + ident + '"\n' + ('[[actions]]\nid = "open"\n[[build]]\ncommand = ["bash", "scripts/fetch-plannotator-tui.sh"]\n' if ident == "annotate" else ""))
-            paths = (["bin/herdr-annotate.exe", "bin/plannotator-tui.exe"] if ident == "annotate"
-                     else ["target/release/herdr-sidebar"] if ident == "herdr-sidebar" else [])
+            manifest.write_text(
+                'id = "'
+                + ident
+                + '"\n'
+                + (
+                    '[[actions]]\nid = "open"\n[[build]]\ncommand = ["bash", "scripts/fetch-plannotator-tui.sh"]\n'
+                    if ident == "annotate"
+                    else ""
+                )
+            )
+            paths = (
+                ["bin/herdr-annotate.exe", "bin/plannotator-tui.exe"]
+                if ident == "annotate"
+                else ["target/release/herdr-sidebar"]
+                if ident == "herdr-sidebar"
+                else []
+            )
             for path in paths:
                 binary = root / path
                 binary.parent.mkdir(parents=True, exist_ok=True)
@@ -78,7 +107,15 @@ class InstallerTests(unittest.TestCase):
             entries = self.entries()
             old = next((x for x in entries if x["plugin_id"] == ident), None)
             parts = source.split("/")
-            item = {"plugin_id": ident, "name": ident, "version": "1", "manifest_path": str(manifest), "plugin_root": str(root), "enabled": (old["enabled"] if old and not self.reenable_on_install else True), "source": {"kind": "github", "owner": parts[0], "repo": parts[1], "subdir": "/".join(parts[2:])}}
+            item = {
+                "plugin_id": ident,
+                "name": ident,
+                "version": "1",
+                "manifest_path": str(manifest),
+                "plugin_root": str(root),
+                "enabled": (old["enabled"] if old and not self.reenable_on_install else True),
+                "source": {"kind": "github", "owner": parts[0], "repo": parts[1], "subdir": "/".join(parts[2:])},
+            }
             self.save([x for x in entries if x["plugin_id"] != ident] + [item])
             return subprocess.CompletedProcess(args, 0)
         if args[1:3] == ["plugin", "disable"]:
@@ -101,10 +138,10 @@ class InstallerTests(unittest.TestCase):
 
     def test_minimal_manifest_and_generic_plugin(self):
         declarations = self.plugins
-        self.assertEqual([plugin["id"] for plugin in declarations],
-                         ["annotate", "herdr-sidebar", "herdr-navigator"])
-        with mock.patch.object(installer, "load_declarations", return_value=declarations + [
-                {"id": "generic", "source": "example/generic"}]):
+        self.assertEqual([plugin["id"] for plugin in declarations], ["annotate", "herdr-sidebar", "herdr-navigator"])
+        with mock.patch.object(
+            installer, "load_declarations", return_value=declarations + [{"id": "generic", "source": "example/generic"}]
+        ):
             self.setup_plugins()
             self.assertIn("example/generic", self.installs)
             self.assertEqual(len(self.installs), len(declarations) + 1)
@@ -203,7 +240,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(len(self.installs), len(self.plugins))
 
     def test_bad_registry_and_list(self):
-        for data in ('garbage', '[]\n[]', '[{}]', '{"invalid":true}', '[{"plugin_id":"x","plugin_id":"y"}]'):
+        for data in ("garbage", "[]\n[]", "[{}]", '{"invalid":true}', '[{"plugin_id":"x","plugin_id":"y"}]'):
             with self.subTest(data=data):
                 self.registry.write_text(data)
                 with self.assertRaises((installer.SetupError, ValueError)):
@@ -215,9 +252,8 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(self.installs, [])
 
     def test_empty_xdg_and_install_failure(self):
-        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": ""}):
-            with self.assertRaises(installer.SetupError):
-                self.setup_plugins()
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": ""}), self.assertRaises(installer.SetupError):
+            self.setup_plugins()
         self.install_failure = True
         with self.assertRaises(subprocess.CalledProcessError):
             self.setup_plugins()
@@ -230,16 +266,26 @@ class InstallerTests(unittest.TestCase):
         for path in (self.root / "annotate/bin/herdr-annotate.exe", self.root / "annotate/bin/plannotator-tui.exe"):
             path.write_text('#!/bin/sh\n[ "$1" = "--version" ]\n')
         sidebar = self.root / "herdr-sidebar/target/release/herdr-sidebar"
-        sidebar.write_text('#!/bin/sh\n[ "$1" = "--event-kind" ] && [ "${HERDR_PLUGIN_EVENT_JSON+x}" = x ] && [ -z "$HERDR_PLUGIN_EVENT_JSON" ]\n')
+        sidebar.write_text(
+            '#!/bin/sh\n[ "$1" = "--event-kind" ] && [ "${HERDR_PLUGIN_EVENT_JSON+x}" = x ] && [ -z "$HERDR_PLUGIN_EVENT_JSON" ]\n'
+        )
         fake = self.root / "herdr"
-        fake.write_text('#!/bin/sh\n[ "$1 $2 $3" = "plugin list --json" ] || exit 1\nprintf \'{"result":{"type":"plugin_list","plugins":\'\ncat "$XDG_CONFIG_HOME/herdr/plugins.json"\nprintf \'}}\\n\'\n')
+        fake.write_text(
+            '#!/bin/sh\n[ "$1 $2 $3" = "plugin list --json" ] || exit 1\nprintf \'{"result":{"type":"plugin_list","plugins":\'\ncat "$XDG_CONFIG_HOME/herdr/plugins.json"\nprintf \'}}\\n\'\n'
+        )
         fake.chmod(0o755)
         env = os.environ.copy()
         env["HERDR_BIN"] = str(fake)
         # Use the original subprocess function rather than this fixture's mock.
         self.run_patch.stop()
         try:
-            result = subprocess.run([os.sys.executable, str(HERE / "install-plugins.py")], env=env, text=True, capture_output=True)
+            result = subprocess.run(
+                [os.sys.executable, str(HERE / "install-plugins.py")],
+                env=env,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
         finally:
             self.run_patch.start()
         self.assertEqual(result.returncode, 0, result.stderr)

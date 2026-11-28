@@ -22,7 +22,8 @@ When adopting this skill, add the following always-on instruction to the project
 ## Keep adjacent examples authoritative
 
 - Each local dotenv file should have an adjacent example named by appending `.example`: `.env.example` for `.env`, `.env.local.example` for `.env.local`, and so on. The example is the schema: list variable names in the intended order and document each setting in comments. Do not put secret values in it.
-- Add new variables to the example first, using `REDACTED` as their value. Run `python3 <skill-directory>/scripts/sync_env.py path/to/.env.example`, replacing `<skill-directory>` with the directory containing `SKILL.md`. You can also pass the adjacent dotenv file. The utility preserves existing values, adds new variables using the example values, removes variables absent from the example, and applies the example's comments and order.
+- Add new variables to the example first, using `REDACTED` as their value. Run `python3 <skill-directory>/scripts/sync_env.py path/to/.env.example`, replacing `<skill-directory>` with the directory containing `SKILL.md`.
+  You can also pass the adjacent dotenv file. The utility preserves existing values, adds new variables using the example values, removes variables absent from the example, and applies the example's comments and order.
 - Bare keys without `=` are unset and receive the example value during synchronization.
 - Review and edit the example to add or remove variables and update their comments or order. Do not add real credentials to it. Never manually copy values from a dotenv file into its example.
 - The utility does not display values. Do not replace it with commands that print `.env` contents. If a local `.env` has no adjacent example yet, create its schema from a trusted source or ask the owner to supply it; do not inspect `.env` to reconstruct the schema.

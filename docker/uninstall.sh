@@ -27,8 +27,8 @@ for plugin in docker-compose docker-buildx; do
 
   # Resolve before uninstalling the tools, including nonstandard mise paths.
   resolved=''
-  if command -v mise >/dev/null 2>&1; then
-    resolved="$(mise -C "$MODULE_DIR" which "$plugin" --tool "$plugin" 2>/dev/null)" || resolved=''
+  if command -v mise > /dev/null 2>&1; then
+    resolved="$(mise -C "$MODULE_DIR" which "$plugin" --tool "$plugin" 2> /dev/null)" || resolved=''
   fi
   if [ -n "$resolved" ]; then
     unlink_managed "$resolved" "$link"
@@ -45,9 +45,9 @@ for plugin in docker-compose docker-buildx; do
   case "$relative" in
     */"$plugin")
       version="${relative%/"$plugin"}"
-      case "$version" in */bin|*/.mise-bins) version="${version%/*}" ;; esac
+      case "$version" in */bin | */.mise-bins) version="${version%/*}" ;; esac
       case "$version" in
-        ''|.|..|*/*) ;;
+        '' | . | .. | */*) ;;
         *) unlink_managed "$target" "$link" ;;
       esac
       ;;

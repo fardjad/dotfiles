@@ -9,11 +9,17 @@ fi
 name="$1"
 action="$2"
 case "$name" in
-  ''|.|..|*/*) printf 'Invalid module name: %s\n' "$name" >&2; exit 2 ;;
+  '' | . | .. | */*)
+    printf 'Invalid module name: %s\n' "$name" >&2
+    exit 2
+    ;;
 esac
 case "$action" in
-  enable|disable) ;;
-  *) printf 'Invalid integration action: %s (expected enable or disable)\n' "$action" >&2; exit 2 ;;
+  enable | disable) ;;
+  *)
+    printf 'Invalid integration action: %s (expected enable or disable)\n' "$action" >&2
+    exit 2
+    ;;
 esac
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"

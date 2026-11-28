@@ -50,8 +50,10 @@ class SyncEnvTests(unittest.TestCase):
         self.assertEqual("LOCAL_TOKEN=local-secret\n", local.read_text(encoding="utf-8"))
 
     def test_sync_preserves_quoted_values_and_template_inline_comments(self) -> None:
-        self.example.write_text('TOKEN=REDACTED # API token\nURL=REDACTED\n', encoding="utf-8")
-        self.env.write_text('TOKEN="secret # value" # private comment\nURL=https://example.com/#path\n', encoding="utf-8")
+        self.example.write_text("TOKEN=REDACTED # API token\nURL=REDACTED\n", encoding="utf-8")
+        self.env.write_text(
+            'TOKEN="secret # value" # private comment\nURL=https://example.com/#path\n', encoding="utf-8"
+        )
 
         sync(self.example)
 

@@ -8,8 +8,8 @@ case "${XDG_DATA_HOME:-}" in
 esac
 env_dir="$data_home/dotfiles/dotfiles-manager"
 current_file="$env_dir/.dotfiles-current"
-if [ -L "$env_dir" ] || [ ! -d "$env_dir" ] ||
-   [ ! -f "$env_dir/.dotfiles-owned" ] || [ -L "$env_dir/.dotfiles-owned" ]; then
+if [ -L "$env_dir" ] || [ ! -d "$env_dir" ] \
+  || [ ! -f "$env_dir/.dotfiles-owned" ] || [ -L "$env_dir/.dotfiles-owned" ]; then
   printf 'Manager environment is missing or unmanaged. Run %s/install.sh first.\n' "$module_dir" >&2
   exit 1
 fi
@@ -29,8 +29,8 @@ select_python() {
       return 1
     fi
     selected="$env_dir/$current"
-    if [ -L "$selected" ] || [ ! -d "$selected" ] ||
-       [ ! -f "$selected/.dotfiles-owned" ] || [ -L "$selected/.dotfiles-owned" ]; then
+    if [ -L "$selected" ] || [ ! -d "$selected" ] \
+      || [ ! -f "$selected/.dotfiles-owned" ] || [ -L "$selected/.dotfiles-owned" ]; then
       printf 'Refusing unsafe manager environment: %s\n' "$selected" >&2
       return 1
     fi

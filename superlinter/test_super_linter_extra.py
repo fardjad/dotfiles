@@ -18,9 +18,7 @@ class ExtraLintTests(unittest.TestCase):
             (root / "shell" / "startup").write_text("if then\n")
             (root / "shell" / "auto.zsh").write_text("if then\n")
             config = root / "policy.toml"
-            config.write_text(
-                '[lint]\nadditional_zsh_files = ["shell/startup"]\n[test.environment]\n'
-            )
+            config.write_text('[lint]\nadditional_zsh_files = ["shell/startup"]\n[test.environment]\n')
 
             result = subprocess.run(
                 [sys.executable, str(HELPER), "lint", str(config)],
@@ -62,19 +60,19 @@ class ExtraLintTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config = root / "policy.toml"
-            config.write_text('[lint]\nadditional_zsh_files = []\n[test.environment]\n')
+            config.write_text("[lint]\nadditional_zsh_files = []\n[test.environment]\n")
             (root / "new" / "nested").mkdir(parents=True)
             (root / "new" / "nested" / "test_new.py").write_text(
-                'import unittest\nclass Example(unittest.TestCase):\n'
+                "import unittest\nclass Example(unittest.TestCase):\n"
                 '    def test_failure(self):\n        self.fail("discovered Python failure")\n'
             )
             (root / "new" / "nested" / "suffix_test.py").write_text(
-                'import unittest\nclass Example(unittest.TestCase):\n'
+                "import unittest\nclass Example(unittest.TestCase):\n"
                 '    def test_failure(self):\n        self.fail("discovered Python suffix failure")\n'
             )
             (root / "new" / "test-shell.sh").write_text('printf "discovered shell failure\\n"\nexit 1\n')
             (root / "new" / "suffix_test.sh").write_text('printf "discovered shell suffix failure\\n"\nexit 1\n')
-            (root / "new" / "install.sh").write_text('touch installer-ran\n')
+            (root / "new" / "install.sh").write_text("touch installer-ran\n")
 
             result = subprocess.run(
                 [sys.executable, str(HELPER), "test", str(config)],

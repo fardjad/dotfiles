@@ -1,10 +1,10 @@
-pushd "$(dirname "${BASH_SOURCE[0]}")/.." > /dev/null
-export DOTFILES=$(pwd -P)
-popd > /dev/null
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)" || return 1
+export DOTFILES
 
 export NONINTERACTIVE=1
 export HOMEBREW_BUNDLE_NO_LOCK=1
-export MODULE_DIR="$(pwd -P)"
+MODULE_DIR="$(pwd -P)" || return 1
+export MODULE_DIR
 
 module_state_paths() {
   local state_home
@@ -51,7 +51,10 @@ module_migrate_progress() {
   [ -s "$marker" ] || return 0
   mkdir -p "$progress_dir" || return 1
   if [ ! -f "$progress" ]; then
-    (set -C; : > "$progress") || return 1
+    (
+      set -C
+      : > "$progress"
+    ) || return 1
   fi
   while IFS= read -r line || [ -n "$line" ]; do
     if ! grep -F -x -- "$line" "$progress" > /dev/null; then
@@ -72,7 +75,10 @@ module_integration_disable() {
   module_migrate_progress || return
   mkdir -p "$marker_dir" || return 1
   if [ ! -f "$marker" ]; then
-    (set -C; : > "$marker") || {
+    (
+      set -C
+      : > "$marker"
+    ) || {
       printf 'Could not create disabled-module marker: %s\n' "$marker" >&2
       return 1
     }
@@ -99,8 +105,8 @@ safe_installed_module_state() {
 # Other shell-integration operations do not participate in this lifecycle.
 module_lifecycle_prepare() {
   module_state_paths || return
-  safe_module_state_file "$marker" && safe_module_state_file "$progress" &&
-    safe_installed_module_state || return 1
+  safe_module_state_file "$marker" && safe_module_state_file "$progress" \
+    && safe_installed_module_state || return 1
   if [ -n "$(trap -p EXIT)" ]; then
     printf 'Cannot track module lifecycle: an EXIT trap is already installed.\n' >&2
     return 1
@@ -129,8 +135,8 @@ module_lifecycle_exit() {
         printf 'Could not prepare installed-module record: %s\n' "$installed_marker" >&2
         exit 1
       fi
-      if ! safe_module_state_file "$marker" || ! safe_module_state_file "$progress" ||
-        ! rm -f -- "$marker" "$progress"; then
+      if ! safe_module_state_file "$marker" || ! safe_module_state_file "$progress" \
+        || ! rm -f -- "$marker" "$progress"; then
         printf 'Could not finish module install state for %s.\n' "$module_name" >&2
         exit 1
       fi
@@ -139,7 +145,10 @@ module_lifecycle_exit() {
         printf 'Could not update installed-module record: %s\n' "$installed_marker" >&2
         exit 1
       fi
-      if [ ! -f "$installed_marker" ] && ! (set -C; : > "$installed_marker"); then
+      if [ ! -f "$installed_marker" ] && ! (
+        set -C
+        : > "$installed_marker"
+      ); then
         printf 'Could not create installed-module record: %s\n' "$installed_marker" >&2
         exit 1
       fi
@@ -158,21 +167,21 @@ module_enable() {
 }
 
 info() {
-  printf "\r  [ \033[00;34m..\033[0m ] $1\n"
+  printf "\r  [ \033[00;34m..\033[0m ] %s\n" "$1"
 }
 
 user() {
-  printf "\r  [ \033[0;33m??\033[0m ] $1\n"
+  printf "\r  [ \033[0;33m??\033[0m ] %s\n" "$1"
 }
 
 success() {
-  printf "\r\033[2K  [ \033[00;32mOK\033[0m ] $1\n"
+  printf "\r\033[2K  [ \033[00;32mOK\033[0m ] %s\n" "$1"
 }
 
 fail() {
-  printf "\r\033[2K  [\033[0;31mFAIL\033[0m] $1\n"
+  printf "\r\033[2K  [\033[0;31mFAIL\033[0m] %s\n" "$1"
   echo ''
-  exit -1
+  exit 255
 }
 
 check_command() {
@@ -184,7 +193,8 @@ brew_bundle_install() {
     fail 'brew must be installed'
   fi
 
-  (set -o pipefail
+  (
+    set -o pipefail
     brew bundle install -q "$@" \
       | sed '/^Homebrew Bundle complete.*/d' \
       | sed 's/^/  [brew] /'
@@ -196,7 +206,8 @@ mise_install_module() {
     fail 'mise must be installed and available on PATH'
   fi
 
-  local module_dir="$(pwd -P)"
+  local module_dir
+  module_dir="$(pwd -P)" || return 1
   local module_name
   module_name="$(basename "$module_dir")"
   local mise_conf_d="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d"
@@ -259,8 +270,7 @@ link_file() {
     /*) src="$1" ;;
     *) src="$MODULE_DIR/$1" ;;
   esac
-  src="$(readlink -f "$src")"
-  if [ $? -ne 0 ]; then
+  if ! src="$(readlink -f "$src")"; then
     fail "could not find $1"
   fi
   dst="$2"
@@ -293,7 +303,10 @@ remote_bash_install() {
 
   # CI=true and SHELL=/bin/false are set to discourage installer scripts to
   # mess with shell config files
-  if ! (set -o pipefail; curl -LsSf "$url" | SHELL=/bin/false CI=true bash -s -- "$@"); then
+  if ! (
+    set -o pipefail
+    curl -LsSf "$url" | SHELL=/bin/false CI=true bash -s -- "$@"
+  ); then
     fail "Error: Failed to execute the script from $url"
   fi
 }
@@ -303,7 +316,10 @@ module_disable() {
   module_integration_disable || return
   mkdir -p "$progress_dir" || return 1
   if [ ! -f "$progress" ]; then
-    (set -C; : > "$progress") || return 1
+    (
+      set -C
+      : > "$progress"
+    ) || return 1
   fi
 
   # Save the real config path before uninstall_mise isolates the mise environment.
@@ -326,8 +342,8 @@ managed_link_matches() {
   if [ "$target" = "$source" ]; then
     return 0
   fi
-  source_resolved="$(readlink -f "$source" 2>/dev/null)" || return 1
-  target_resolved="$(readlink -f "$destination" 2>/dev/null)" || return 1
+  source_resolved="$(readlink -f "$source" 2> /dev/null)" || return 1
+  target_resolved="$(readlink -f "$destination" 2> /dev/null)" || return 1
   [ "$source_resolved" = "$target_resolved" ]
 }
 
@@ -400,10 +416,10 @@ record_uninstall_done() {
 # releases ownership. Also recognize markers written before state was split.
 other_module_needs_item() {
   local other_marker="$marker_dir/$1" other_progress="$progress_dir/$1"
-  if { [ -f "$other_progress" ] && [ ! -L "$other_progress" ] &&
-       grep -F -x -- "$2" "$other_progress" > /dev/null; } ||
-     { [ -f "$other_marker" ] && [ ! -L "$other_marker" ] &&
-       grep -F -x -- "$2" "$other_marker" > /dev/null; }; then
+  if { [ -f "$other_progress" ] && [ ! -L "$other_progress" ] \
+    && grep -F -x -- "$2" "$other_progress" > /dev/null; } \
+    || { [ -f "$other_marker" ] && [ ! -L "$other_marker" ] \
+      && grep -F -x -- "$2" "$other_marker" > /dev/null; }; then
     return 1
   fi
   return 0
@@ -471,7 +487,8 @@ uninstall_mise() (
   export MISE_CONFIG_DIR="$tmp/config"
   export MISE_GLOBAL_CONFIG_FILE="$tmp/global.toml"
   export MISE_SYSTEM_CONFIG_FILE="$tmp/system.toml"
-  export MISE_CEILING_PATHS="$(dirname "$tmp")"
+  MISE_CEILING_PATHS="$(dirname "$tmp")" || return 1
+  export MISE_CEILING_PATHS
   export MISE_TRUSTED_CONFIG_PATHS="$tmp"
   export MISE_NO_ENV=1 MISE_NO_HOOKS=1 MISE_COLOR=0
   if ! rows="$(mise -C "$tmp" ls --current --installed --no-header --no-truncate)"; then
@@ -482,9 +499,9 @@ uninstall_mise() (
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     read -r tool version rest <<< "$line"
-    if [[ ! "$tool" =~ ^[A-Za-z0-9][A-Za-z0-9._:+/-]*$ ]] ||
-      [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._+:-]*$ ]] ||
-      ! printf '%s\n' "$tools" | grep -F -x -- "$tool" > /dev/null; then
+    if [[ ! "$tool" =~ ^[A-Za-z0-9][A-Za-z0-9._:+/-]*$ ]] \
+      || [[ ! "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._+:-]*$ ]] \
+      || ! printf '%s\n' "$tools" | grep -F -x -- "$tool" > /dev/null; then
       printf 'Unexpected mise listing; refusing to remove: %s\n' "$line" >&2
       return 1
     fi
@@ -572,8 +589,8 @@ shared_brew_item() {
     entries="$(parse_brewfile "$manifest")" || return 2
     while IFS=$'\t' read -r other_kind other_item platform; do
       [ "$platform" != mac ] || is_mac || continue
-      if [ "$kind" = "$other_kind" ] && [ "$item" = "$other_item" ] &&
-        other_module_needs_item "$other_name" "brew $kind $item"; then
+      if [ "$kind" = "$other_kind" ] && [ "$item" = "$other_item" ] \
+        && other_module_needs_item "$other_name" "brew $kind $item"; then
         printf 'Preserving Homebrew %s %s: also declared by %s.\n' "$kind" "$item" "$other_name" >&2
         return 0
       fi
@@ -610,7 +627,10 @@ login_shell() {
   fi
   case "$login" in
     /*) printf '%s\n' "$login" ;;
-    *) printf 'Cannot determine the current login shell for %s.\n' "$account" >&2; return 1 ;;
+    *)
+      printf 'Cannot determine the current login shell for %s.\n' "$account" >&2
+      return 1
+      ;;
   esac
 }
 
@@ -622,20 +642,22 @@ check_login_shell() {
   prefix="$(brew --prefix)" || return 2
   cellar="$(brew --cellar)" || return 2
   case "$login" in
-    "$prefix/bin/$shell_name"|"$prefix/opt/$shell_name/"*|"$cellar/$shell_name/"*)
+    "$prefix/bin/$shell_name" | "$prefix/opt/$shell_name/"* | "$cellar/$shell_name/"*)
       printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
-      return 1 ;;
+      return 1
+      ;;
   esac
   cellar_real="$(readlink -f "$cellar")" || return 2
   login_real="$(readlink -f "$login")" || {
     printf 'Cannot resolve login shell %s; refusing shell removal.\n' "$login" >&2
     return 2
   }
-  candidate_real="$(readlink -f "$prefix/bin/$shell_name" 2>/dev/null)" || candidate_real=''
+  candidate_real="$(readlink -f "$prefix/bin/$shell_name" 2> /dev/null)" || candidate_real=''
   case "$login_real" in
-    "$cellar/$shell_name/"*|"$cellar_real/$shell_name/"*|"$prefix/opt/$shell_name/"*)
+    "$cellar/$shell_name/"* | "$cellar_real/$shell_name/"* | "$prefix/opt/$shell_name/"*)
       printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
-      return 1 ;;
+      return 1
+      ;;
   esac
   if [ -n "$candidate_real" ] && [ "$login_real" = "$candidate_real" ]; then
     printf '%s is the current login shell; it must be changed before uninstalling %s.\n' "$login" "$shell_name" >&2
@@ -668,19 +690,29 @@ uninstall_brew() {
   fi
   export HOMEBREW_NO_AUTOREMOVE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTO_UPDATE=1
   if [ "$need_formula" -eq 1 ]; then
-    formulae="$(brew list --formula --full-name)" || { printf 'Could not list installed Homebrew formulae.\n' >&2; return 1; }
+    formulae="$(brew list --formula --full-name)" || {
+      printf 'Could not list installed Homebrew formulae.\n' >&2
+      return 1
+    }
   fi
   if [ "$need_cask" -eq 1 ]; then
-    casks="$(brew list --cask --full-name)" || { printf 'Could not list installed Homebrew casks.\n' >&2; return 1; }
+    casks="$(brew list --cask --full-name)" || {
+      printf 'Could not list installed Homebrew casks.\n' >&2
+      return 1
+    }
   fi
   if [ "$need_tap" -eq 1 ]; then
-    taps="$(brew tap)" || { printf 'Could not list Homebrew taps.\n' >&2; return 1; }
+    taps="$(brew tap)" || {
+      printf 'Could not list Homebrew taps.\n' >&2
+      return 1
+    }
   fi
   # Packages must be removed before taps, regardless of declaration order.
   for pass in packages taps; do
     while IFS=$'\t' read -r kind item; do
       [ -n "$kind" ] || continue
-      if [ "$pass" = taps ]; then [ "$kind" = tap ] || continue
+      if [ "$pass" = taps ]; then
+        [ "$kind" = tap ] || continue
       else [ "$kind" != tap ] || continue; fi
       case "$kind" in brew) installed="$formulae" ;; cask) installed="$casks" ;; tap) installed="$taps" ;; esac
       if resolved="$(installed_brew_name "$item" "$installed")"; then
@@ -701,17 +733,21 @@ uninstall_brew() {
         continue
       else
         status=$?
-        if [ "$status" -ne 1 ]; then result=1; continue; fi
+        if [ "$status" -ne 1 ]; then
+          result=1
+          continue
+        fi
       fi
       if [ "$kind" = brew ]; then
         shell_name="${item##*/}"
         case "$shell_name" in
-          bash|zsh)
+          bash | zsh)
             if ! check_login_shell "$shell_name"; then
               printf 'Could not safely remove Homebrew %s; change the login shell or resolve the error and retry.\n' "$shell_name" >&2
               result=1
               continue
-            fi ;;
+            fi
+            ;;
         esac
       fi
       if [ "$kind" = cask ]; then
@@ -722,7 +758,7 @@ uninstall_brew() {
         brew) brew uninstall --formula "$resolved" ;;
         cask) brew uninstall --cask "$resolved" ;;
         tap) brew untap "$resolved" ;;
-      esac; then
+      esac then
         record_uninstall_done "brew $kind $item" || return 1
       else
         result=1

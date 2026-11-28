@@ -14,10 +14,7 @@ auto_poke = false
 
 [tools]
 mcp_tools = "deferred"
-disabled = [
-  "swarm",
-  "maintainer_feedback"
-]
+disabled = ["swarm", "maintainer_feedback"]
 
 [websearch]
 engine = "searxng"
@@ -51,7 +48,9 @@ effort = "max"
 
 [hooks]
 pre_tool_transform = ["~/.jcode/plugins/rtk/rtk-transform"]
-post_tool_transform = ["~/.jcode/plugins/delegation-guard/delegation-guard-transform"]
+post_tool_transform = [
+  "~/.jcode/plugins/delegation-guard/delegation-guard-transform",
+]
 post_tool_transform_timeout_ms = 500
 
 [ambient]

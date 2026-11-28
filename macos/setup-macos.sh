@@ -64,7 +64,7 @@ defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
 # Four-letter codes for other views: `icnv` (icons), `Nlsv` (list), `Flwv` (gallery)
 defaults write com.apple.finder FXPreferredViewStyle -string "clmv"
 
-# Prevent Photos.app from starting everytime a device is plugged in
+# Prevent Photos.app from starting every time a device is plugged in
 defaults -currentHost write com.apple.ImageCapture disableHotPlug -bool true
 
 # Minimize windows into their application’s icon

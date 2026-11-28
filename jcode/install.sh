@@ -35,7 +35,12 @@ just_bin="$(mise -C "$DOTFILES/just" which just --tool just)"
 [ -x "$just_bin" ] || fail 'mise did not provide just'
 cargo_bin="$(mise -C "$DOTFILES/rust" which cargo --tool rust)"
 [ -x "$cargo_bin" ] || fail 'mise did not provide Cargo'
-export PATH="$(dirname "$python_bin"):$(dirname "$bun_bin"):$(dirname "$just_bin"):$(dirname "$cargo_bin"):$PATH"
+python_dir="$(dirname "$python_bin")"
+bun_dir="$(dirname "$bun_bin")"
+just_dir="$(dirname "$just_bin")"
+cargo_dir="$(dirname "$cargo_bin")"
+PATH="$python_dir:$bun_dir:$just_dir:$cargo_dir:$PATH"
+export PATH
 
 if [ -d "$JCODE_SOURCE_DIR/.git" ]; then
   if [ -n "$(git -C "$JCODE_SOURCE_DIR" status --porcelain)" ]; then

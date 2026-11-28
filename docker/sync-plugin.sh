@@ -3,8 +3,11 @@ set -e
 
 plugin="${1:-}"
 case "$plugin" in
-  docker-compose|docker-buildx) ;;
-  *) printf 'Unknown Docker plugin: %s\n' "$plugin" >&2; exit 1 ;;
+  docker-compose | docker-buildx) ;;
+  *)
+    printf 'Unknown Docker plugin: %s\n' "$plugin" >&2
+    exit 1
+    ;;
 esac
 
 link="${DOCKER_CONFIG:-$HOME/.docker}/cli-plugins/$plugin"
@@ -22,9 +25,9 @@ esac
 case "$relative" in
   */"$plugin")
     version="${relative%/"$plugin"}"
-    case "$version" in */bin|*/.mise-bins) version="${version%/*}" ;; esac
+    case "$version" in */bin | */.mise-bins) version="${version%/*}" ;; esac
     case "$version" in
-      ''|.|..|*/*) exit 0 ;;
+      '' | . | .. | */*) exit 0 ;;
     esac
     ;;
   *) exit 0 ;;

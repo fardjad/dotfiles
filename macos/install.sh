@@ -11,6 +11,8 @@ if ! is_mac; then
 fi
 module_enable
 
+# Install this module's Brewfile without forwarding installer arguments.
+# shellcheck disable=SC2119
 brew_bundle_install
 
 user "run $DOTFILES/macos/setup-macos.sh to setup macOS"

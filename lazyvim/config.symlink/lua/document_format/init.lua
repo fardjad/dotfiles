@@ -13,11 +13,17 @@ end
 function M.format(opts)
   local formatter = formatters[vim.bo.filetype]
   if not formatter then
-    notify("No formatter is configured for " .. (vim.bo.filetype == "" and "this buffer" or vim.bo.filetype) .. ".", vim.log.levels.WARN)
+    notify(
+      "No formatter is configured for " .. (vim.bo.filetype == "" and "this buffer" or vim.bo.filetype) .. ".",
+      vim.log.levels.WARN
+    )
     return
   end
   if opts.range ~= 0 and formatter.supports_range == false then
-    notify("Range formatting is not supported for " .. vim.bo.filetype .. ". Format the whole buffer instead.", vim.log.levels.WARN)
+    notify(
+      "Range formatting is not supported for " .. vim.bo.filetype .. ". Format the whole buffer instead.",
+      vim.log.levels.WARN
+    )
     return
   end
 
@@ -32,32 +38,35 @@ function M.format(opts)
       return
     end
     vim.system(command, { stdin = table.concat(original_lines, "\n"), text = true }, function(result)
-    vim.schedule(function()
-      if result.code ~= 0 then
-        local error_message = vim.trim(result.stderr ~= "" and result.stderr or result.stdout)
-        notify(formatter.name .. " failed" .. (error_message ~= "" and ": " .. error_message or "."), vim.log.levels.ERROR)
-        return
-      end
-      if not vim.api.nvim_buf_is_valid(buf) then
-        return
-      end
-      if vim.api.nvim_buf_get_changedtick(buf) ~= changedtick then
-        notify("Buffer changed while Prettier was running. Formatted output was not applied.", vim.log.levels.WARN)
-        return
-      end
+      vim.schedule(function()
+        if result.code ~= 0 then
+          local error_message = vim.trim(result.stderr ~= "" and result.stderr or result.stdout)
+          notify(
+            formatter.name .. " failed" .. (error_message ~= "" and ": " .. error_message or "."),
+            vim.log.levels.ERROR
+          )
+          return
+        end
+        if not vim.api.nvim_buf_is_valid(buf) then
+          return
+        end
+        if vim.api.nvim_buf_get_changedtick(buf) ~= changedtick then
+          notify("Buffer changed while Prettier was running. Formatted output was not applied.", vim.log.levels.WARN)
+          return
+        end
 
-      local lines = vim.split(result.stdout, "\n", { plain = true })
-      if lines[#lines] == "" then
-        table.remove(lines)
-      end
-      if vim.deep_equal(original_lines, lines) then
-        notify("Already formatted with " .. formatter.name .. ".", vim.log.levels.INFO)
-        return
-      end
-      vim.api.nvim_buf_set_lines(buf, first_line - 1, last_line, false, lines)
-      local scope = opts.range == 0 and "current buffer" or ("lines %d-%d"):format(first_line, last_line)
-      notify("Formatted " .. scope .. " with " .. formatter.name .. ".", vim.log.levels.INFO)
-    end)
+        local lines = vim.split(result.stdout, "\n", { plain = true })
+        if lines[#lines] == "" then
+          table.remove(lines)
+        end
+        if vim.deep_equal(original_lines, lines) then
+          notify("Already formatted with " .. formatter.name .. ".", vim.log.levels.INFO)
+          return
+        end
+        vim.api.nvim_buf_set_lines(buf, first_line - 1, last_line, false, lines)
+        local scope = opts.range == 0 and "current buffer" or ("lines %d-%d"):format(first_line, last_line)
+        notify("Formatted " .. scope .. " with " .. formatter.name .. ".", vim.log.levels.INFO)
+      end)
     end)
   end
 

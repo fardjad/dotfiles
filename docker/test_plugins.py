@@ -1,11 +1,11 @@
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import tomllib
 import unittest
+from pathlib import Path
 
+import tomllib
 
 MODULE = Path(__file__).resolve().parent
 PLUGINS = ("docker-compose", "docker-buildx")
@@ -27,18 +27,18 @@ class DockerPluginsTest(unittest.TestCase):
         self.bin.mkdir()
         mise = self.bin / "mise"
         mise.write_text(
-            '#!/usr/bin/env bash\n'
-            'set -e\n'
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
             'if [ "${1:-}" = -C ]; then shift 2; fi\n'
             'if [ "${1:-}" = --yes ]; then shift; fi\n'
             'case "${1:-}" in\n'
-            '  install|ls|uninstall) exit 0 ;;\n'
+            "  install|ls|uninstall) exit 0 ;;\n"
             '  which) printf "%s/%s\\n" "$FAKE_PLUGINS" "$2" ;;\n'
             '  exec) shift; [ "$1" = -- ]; shift; '
             'if [ "$*" = "docker info" ]; then exit 0; fi; '
             'plugin="$1"; shift; exec "$FAKE_PLUGINS/$plugin" "$@" ;;\n'
-            '  *) exit 1 ;;\n'
-            'esac\n'
+            "  *) exit 1 ;;\n"
+            "esac\n"
         )
         mise.chmod(0o755)
         for plugin in PLUGINS:
@@ -85,7 +85,10 @@ class DockerPluginsTest(unittest.TestCase):
                 shutil.rmtree(old.parents[1])
                 result = subprocess.run(
                     [str(link), "docker-cli-plugin-metadata"],
-                    check=True, capture_output=True, text=True, env=self.env,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=self.env,
                 )
                 self.assertEqual(result.stdout, "new version: docker-cli-plugin-metadata\n")
 
@@ -107,7 +110,9 @@ class DockerPluginsTest(unittest.TestCase):
         buildx.unlink()
         buildx.symlink_to(self.installs / "github-docker-buildx" / "user" / "nested" / "docker-buildx")
         self.run_update_hook("docker-buildx")
-        self.assertEqual(os.readlink(buildx), str(self.installs / "github-docker-buildx" / "user" / "nested" / "docker-buildx"))
+        self.assertEqual(
+            os.readlink(buildx), str(self.installs / "github-docker-buildx" / "user" / "nested" / "docker-buildx")
+        )
         buildx.unlink()
         self.run_update_hook("docker-buildx")
         self.assertFalse(buildx.exists())

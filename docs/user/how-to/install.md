@@ -6,8 +6,12 @@ These dotfiles support macOS, Ubuntu, WSL, and Codespaces. The shell configurati
 
 Install Git, curl, Bash, sudo, [Homebrew](https://brew.sh), and [mise](https://mise.jdx.dev/).
 
+<!-- prettier-ignore-start -->
+
 !!! warning "Linux prerequisites"
     Install the distribution's Zsh package. A `/etc/zprofile` is needed to load scripts in `/etc/profile.d/` globally.
+
+<!-- prettier-ignore-end -->
 
 ## Manage modules interactively
 
@@ -41,12 +45,19 @@ After cloning the repository, install only the modules you want. For example, se
 ~/.dotfiles/nodejs/install.sh
 ```
 
+<!-- markdownlint-disable MD046 -->
+<!-- prettier-ignore-start -->
+
 !!! warning "Zsh configuration"
     The dotfiles are designed for Zsh. Install the Zsh module to use the shell configuration:
 
     ```bash
     ~/.dotfiles/zsh/install.sh
     ```
+
+<!-- prettier-ignore-end -->
+
+<!-- markdownlint-enable MD046 -->
 
 Installers are designed to be rerun. See the [module catalog](../reference/modules.md) for module-specific caveats and the [configuration reference](../reference/configuration.md) for mise and symlink behavior.
 
@@ -58,9 +69,11 @@ Run the module's uninstaller, replacing `nodejs` with the module directory you w
 ~/.dotfiles/nodejs/uninstall.sh
 ```
 
-Uninstallers remove the module's declared tools and apps, even if they were installed before the dotfiles. Review the module's contents first; other projects may use the same tools or versions. Shared dependency modules are not uninstalled automatically. The scripts leave `.backup` files and user data in place, but Homebrew cask uninstallers may remove app data or system files and request administrator privileges. Restore a backup manually if you need it.
+Uninstallers remove the module's declared tools and apps, even if they were installed before the dotfiles. Review the module's contents first; other projects may use the same tools or versions. Shared dependency modules are not uninstalled automatically.
+The scripts leave `.backup` files and user data in place, but Homebrew cask uninstallers may remove app data or system files and request administrator privileges. Restore a backup manually if you need it.
 
-For mise tools, uninstall requires the module's managed configuration link and removes the selected installed versions. If the link is missing or user-managed, the tools are left alone. A Homebrew package declared by another enabled module is kept until the other module is uninstalled, even if that module was never installed. Older versions can remain, including older Homebrew formula versions. Check the output for anything left behind.
+For mise tools, uninstall requires the module's managed configuration link and removes the selected installed versions. If the link is missing or user-managed, the tools are left alone. A Homebrew package declared by another enabled module is kept until the other module is uninstalled, even if that module was never installed.
+Older versions can remain, including older Homebrew formula versions. Check the output for anything left behind.
 
 The module's shell integration is disabled for new Zsh sessions. Restart the terminal to apply that change. To enable the module again, rerun its `install.sh`. Uninstallers can be run more than once.
 

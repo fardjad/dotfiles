@@ -54,7 +54,7 @@ bindkey '^[[1;5D' backward-word
 bindkey '^[^[[C' forward-word
 bindkey '^[[1;5C' forward-word
 
-# to the beggining/end of line with fn+left/right or home/end
+# to the beginning/end of line with fn+left/right or home/end
 bindkey "${terminfo[khome]}" beginning-of-line
 bindkey '^[[H' beginning-of-line
 bindkey "${terminfo[kend]}" end-of-line

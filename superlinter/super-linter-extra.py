@@ -111,7 +111,7 @@ def format_files(files: list[Path], env: dict[str, str], check: bool, additional
             ok = False
     for path in files:
         if path in additional_zsh_files and not run(
-            ["shfmt", "-ln", "zsh", "-d" if check else "-w", argument(path)], env
+            ["shfmt", "-ln", "zsh", "-i", "2", "-bn", "-ci", "-sr", "-d" if check else "-w", argument(path)], env
         ):
             ok = False
     return ok
@@ -119,11 +119,13 @@ def format_files(files: list[Path], env: dict[str, str], check: bool, additional
 
 def test(files: list[Path], env: dict[str, str], test_environment: dict[str, str]) -> bool:
     python_suites = [
-        path for path in files
+        path
+        for path in files
         if path.suffix == ".py" and (path.name.startswith("test") or path.name.endswith("_test.py"))
     ]
     shell_suites = [
-        path for path in files
+        path
+        for path in files
         if path.suffix == ".sh" and (path.name.startswith("test") or path.name.endswith("_test.sh"))
     ]
     ok = True

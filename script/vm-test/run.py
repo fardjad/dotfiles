@@ -3,7 +3,6 @@
 
 import errno
 import os
-from pathlib import Path
 import re
 import shutil
 import stat
@@ -11,8 +10,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from pathlib import Path
 from uuid import uuid4
-
 
 ROOT = Path(__file__).resolve().parents[2]
 CLOUD_INIT = ROOT / "script" / "vm-test" / "cloud-init.yaml"
@@ -24,28 +23,62 @@ GUEST_TEST = f"{GUEST_CHECKOUT}/script/vm-test/guest-test.sh"
 # These checks deliberately err on the side of not copying credentials. They
 # cannot identify secrets stored under arbitrary names or embedded in source.
 PRIVATE_NAMES = {
-    ".aws", ".azure", ".cache", ".docker", ".git", ".gnupg", ".kube", ".local",
-    ".multipass", ".ssh", ".terraform", ".vagrant", ".venv", "__pycache__", "node_modules", "venv",
-    ".bash_history", ".zsh_history", ".python_history", ".viminfo", ".lesshst",
-    ".envrc", ".git-credentials", ".htpasswd", ".my.cnf", ".netrc", "_netrc", ".npmrc",
-    ".pgpass", ".pypirc", "kubeconfig",
+    ".aws",
+    ".azure",
+    ".cache",
+    ".docker",
+    ".git",
+    ".gnupg",
+    ".kube",
+    ".local",
+    ".multipass",
+    ".ssh",
+    ".terraform",
+    ".vagrant",
+    ".venv",
+    "__pycache__",
+    "node_modules",
+    "venv",
+    ".bash_history",
+    ".zsh_history",
+    ".python_history",
+    ".viminfo",
+    ".lesshst",
+    ".envrc",
+    ".git-credentials",
+    ".htpasswd",
+    ".my.cnf",
+    ".netrc",
+    "_netrc",
+    ".npmrc",
+    ".pgpass",
+    ".pypirc",
+    "kubeconfig",
 }
 PRIVATE_SUFFIXES = (".key", ".pem", ".p8", ".p12", ".pfx", ".jks", ".keystore", ".tfstate")
-PRIVATE_WORD = re.compile(r"(?:^|[._-])(?:secrets?|credentials?|passwords?|passphrases?|tokens?|api[._-]?keys?|private[._-]?keys?)(?:$|[._-])")
+PRIVATE_WORD = re.compile(
+    r"(?:^|[._-])(?:secrets?|credentials?|passwords?|passphrases?|tokens?|api[._-]?keys?|private[._-]?keys?)(?:$|[._-])"
+)
 SSH_KEYS = ("id_rsa", "id_dsa", "id_ecdsa", "id_ed25519")
 
 
 def private_path(parts):
     for part in parts:
         name = part.casefold()
-        if (name in PRIVATE_NAMES or name.startswith(".env")
-                or name == "env" or name.endswith((".env", ".envrc"))
-                or any(marker in name for marker in (".env.", ".env-", ".env_"))
-                or name.endswith(PRIVATE_SUFFIXES) or PRIVATE_WORD.search(name)
-                or any(name == key or name.startswith(key + ".") for key in SSH_KEYS)):
+        if (
+            name in PRIVATE_NAMES
+            or name.startswith(".env")
+            or name == "env"
+            or name.endswith((".env", ".envrc"))
+            or any(marker in name for marker in (".env.", ".env-", ".env_"))
+            or name.endswith(PRIVATE_SUFFIXES)
+            or PRIVATE_WORD.search(name)
+            or any(name == key or name.startswith(key + ".") for key in SSH_KEYS)
+        ):
             return True
-    return any(parts[i].casefold() == ".config" and parts[i + 1].casefold() in {"gcloud", "gh"}
-               for i in range(len(parts) - 1))
+    return any(
+        parts[i].casefold() == ".config" and parts[i + 1].casefold() in {"gcloud", "gh"} for i in range(len(parts) - 1)
+    )
 
 
 def git_files(root):
@@ -55,11 +88,17 @@ def git_files(root):
         env.pop(variable, None)
     listing = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-        cwd=root, env=env, stdout=subprocess.PIPE, check=True,
+        cwd=root,
+        env=env,
+        stdout=subprocess.PIPE,
+        check=True,
     ).stdout
     staged = subprocess.run(
         ["git", "ls-files", "--stage", "-z"],
-        cwd=root, env=env, stdout=subprocess.PIPE, check=True,
+        cwd=root,
+        env=env,
+        stdout=subprocess.PIPE,
+        check=True,
     ).stdout
     modes = {}
     for record in staged.split(b"\0"):
@@ -82,12 +121,19 @@ def path_parts(name):
         for part in parts:
             # Git paths which cannot be represented safely by Win32 must not be
             # interpreted as drive names, streams, devices, or different paths.
-            if (any(char in '<>:"\\|?*' or ord(char) < 32 for char in part)
-                    or part.endswith((" ", "."))
-                    or part.split(".", 1)[0].upper() in {
-                        "CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
-                        *(f"LPT{i}" for i in range(1, 10)),
-                    }):
+            if (
+                any(char in '<>:"\\|?*' or ord(char) < 32 for char in part)
+                or part.endswith((" ", "."))
+                or part.split(".", 1)[0].upper()
+                in {
+                    "CON",
+                    "PRN",
+                    "AUX",
+                    "NUL",
+                    *(f"COM{i}" for i in range(1, 10)),
+                    *(f"LPT{i}" for i in range(1, 10)),
+                }
+            ):
                 return None
     return parts
 
@@ -99,13 +145,20 @@ def missing_or_link(error):
 def windows_open_nofollow(path):
     """Open a file itself, not a final symlink or other reparse point."""
     import ctypes
-    from ctypes import wintypes
     import msvcrt
+    from ctypes import wintypes
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     create = kernel32.CreateFileW
-    create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
-                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
     create.restype = wintypes.HANDLE
     # GENERIC_READ, share read/write/delete, OPEN_EXISTING, OPEN_REPARSE_POINT.
     handle = create(str(path), 0x80000000, 7, None, 3, 0x00200000, None)
@@ -122,8 +175,8 @@ def windows_open_nofollow(path):
 def windows_handle_is_inside(fd, root):
     """Check the opened handle, not just a path that could traverse a junction."""
     import ctypes
-    from ctypes import wintypes
     import msvcrt
+    from ctypes import wintypes
 
     get_path = ctypes.WinDLL("kernel32", use_last_error=True).GetFinalPathNameByHandleW
     get_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
@@ -158,8 +211,7 @@ def add_entry(archive, root, name, parts, indexed_mode):
             for part in parts[:-1]:
                 parent /= part
                 info = parent.lstat()
-                if (not stat.S_ISDIR(info.st_mode)
-                        or info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                if not stat.S_ISDIR(info.st_mode) or info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                     return
             source = parent / parts[-1]
             info = source.lstat()
@@ -227,17 +279,22 @@ def create_checkout_archive(root, destination):
     root = Path(root).resolve()
     paths, modes = git_files(root)
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(destination, flags, 0o600), "wb") as output:
-        with tarfile.open(fileobj=output, mode="w", format=tarfile.PAX_FORMAT) as archive:
-            for name in paths:
-                parts = path_parts(name)
-                if parts is not None:
-                    add_entry(archive, root, name, parts, modes.get(name))
+    with (
+        os.fdopen(os.open(destination, flags, 0o600), "wb") as output,
+        tarfile.open(fileobj=output, mode="w", format=tarfile.PAX_FORMAT) as archive,
+    ):
+        for name in paths:
+            parts = path_parts(name)
+            if parts is not None:
+                add_entry(archive, root, name, parts, modes.get(name))
 
 
 def main():
     if not shutil.which("multipass"):
-        print("Multipass was not found on PATH. Install Multipass and ensure its CLI is on PATH: https://multipass.run/install", file=sys.stderr)
+        print(
+            "Multipass was not found on PATH. Install Multipass and ensure its CLI is on PATH: https://multipass.run/install",
+            file=sys.stderr,
+        )
         return 1
     if not shutil.which("git"):
         print("Git was not found on PATH. Install Git and ensure its CLI is on PATH.", file=sys.stderr)
@@ -250,11 +307,25 @@ def main():
             archive = Path(temporary) / "checkout.tar"
             create_checkout_archive(ROOT, archive)
             launch_started = True
-            subprocess.run([
-                "multipass", "launch", "--name", name, "--cpus", "4",
-                "--memory", "8G", "--disk", "60G", "--cloud-init", str(CLOUD_INIT),
-                "--timeout", "1800",
-            ], check=True)
+            subprocess.run(
+                [
+                    "multipass",
+                    "launch",
+                    "--name",
+                    name,
+                    "--cpus",
+                    "4",
+                    "--memory",
+                    "8G",
+                    "--disk",
+                    "60G",
+                    "--cloud-init",
+                    str(CLOUD_INIT),
+                    "--timeout",
+                    "1800",
+                ],
+                check=True,
+            )
             subprocess.run(["multipass", "exec", name, "--", "cloud-init", "status", "--wait"], check=True)
             subprocess.run(["multipass", "exec", name, "--", "mkdir", "-m", "700", GUEST_WORKDIR], check=True)
             # Stdin avoids ambiguity between Windows drive letters and the
@@ -262,14 +333,18 @@ def main():
             with archive.open("rb") as source:
                 subprocess.run(["multipass", "transfer", "-", f"{name}:{GUEST_ARCHIVE}"], stdin=source, check=True)
             subprocess.run(["multipass", "exec", name, "--", "mkdir", "-p", GUEST_CHECKOUT], check=True)
-            subprocess.run(["multipass", "exec", name, "--", "tar", "-xf", GUEST_ARCHIVE, "-C", GUEST_CHECKOUT], check=True)
+            subprocess.run(
+                ["multipass", "exec", name, "--", "tar", "-xf", GUEST_ARCHIVE, "-C", GUEST_CHECKOUT], check=True
+            )
             subprocess.run(["multipass", "exec", name, "--", "rm", GUEST_ARCHIVE], check=True)
             subprocess.run(["multipass", "exec", name, "--", "rmdir", GUEST_WORKDIR], check=True)
             subprocess.run(["multipass", "exec", name, "--", "/bin/bash", "-l", GUEST_TEST], check=True)
         print("VM installer test passed.")
         return 0
     except subprocess.CalledProcessError as error:
-        print(f"Command failed with exit status {error.returncode}: {subprocess.list2cmdline(error.cmd)}", file=sys.stderr)
+        print(
+            f"Command failed with exit status {error.returncode}: {subprocess.list2cmdline(error.cmd)}", file=sys.stderr
+        )
         return 1
     except (OSError, tarfile.TarError) as error:
         print(f"VM installer test failed: {error}", file=sys.stderr)

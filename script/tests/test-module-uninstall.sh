@@ -20,7 +20,7 @@ cp "$repo_dir/zsh/zshrc.symlink" "$fixture/zsh/"
 printf 'plugin data\n' > "$fixture/sample/config/plugins/user-data"
 printf 'sample config\n' > "$fixture/sample/config.conf"
 printf 'brew "sample-tool"\n' > "$fixture/sample/Brewfile"
-cat > "$fixture/sample/install.sh" <<'EOF'
+cat > "$fixture/sample/install.sh" << 'EOF'
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
@@ -30,7 +30,7 @@ brew_bundle_install
 link_file ./config "$HOME/.sample"
 link_file ./config.conf "$HOME/.sample.conf"
 EOF
-cat > "$fixture/sample/uninstall.sh" <<'EOF'
+cat > "$fixture/sample/uninstall.sh" << 'EOF'
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
@@ -45,7 +45,7 @@ printf 'export DOTFILES_MODULE_PROBE=loaded\n' > "$fixture/pkg-config/probe.zsh"
 
 # These stand-ins model installed artifacts and reject unexpected operations. They
 # never invoke a real package manager, network client, or privileged command.
-cat > "$test_dir/bin/mise" <<'EOF'
+cat > "$test_dir/bin/mise" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 if [ "${1:-}" = -C ]; then
@@ -87,7 +87,7 @@ case "${1:-}" in
   *) printf 'unexpected mise command: %s\n' "$*" >&2; exit 1 ;;
 esac
 EOF
-cat > "$test_dir/bin/brew" <<'EOF'
+cat > "$test_dir/bin/brew" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 case "${1:-}" in
@@ -97,6 +97,9 @@ case "${1:-}" in
   bundle)
     [ "${2:-}" = install ] || exit 1
     [ "${FAKE_BREW_BUNDLE_FAIL:-}" != 1 ] || exit 1
+    if [ -n "${FAKE_BREW_ARGS_LOG:-}" ]; then
+      printf '%s\n' "$@" > "$FAKE_BREW_ARGS_LOG"
+    fi
     printf 'installed\n' > "$FAKE_PACKAGES/brew-sample-tool"
     ;;
   list)
@@ -160,7 +163,7 @@ EOF
 for command in git curl sudo; do
   printf '#!/bin/sh\nprintf "unexpected %s invocation\\n" >&2\nexit 1\n' "$command" > "$test_dir/bin/$command"
 done
-cat > "$test_dir/bin/curl" <<'EOF'
+cat > "$test_dir/bin/curl" << 'EOF'
 #!/usr/bin/env bash
 if [ "${FAKE_CURL_SCRIPT:-}" = fail ]; then
   printf 'exit 7\n'
@@ -186,6 +189,33 @@ new_home() {
 
 # Upstream pipeline failures are reported without changing the caller's options.
 new_home pipeline-failures
+# Optional helper arguments retain their boundaries, independently of script arguments.
+# shellcheck disable=SC2016
+FAKE_BREW_ARGS_LOG="$test_dir/brew-args" bash -c '
+  cd "$1/sample"
+  source ../script/bootstrap.bash
+  brew_bundle_install --file "a file"
+' bash "$fixture" ignored
+[ "$(cat "$test_dir/brew-args")" = "$(printf '%s\n' bundle install -q --file 'a file')" ]
+
+# User-facing messages treat percent signs and backslashes as literal data.
+message='100% \literal'
+for helper in info user success; do
+  # The child shell receives the fixture, helper, and message as arguments.
+  # shellcheck disable=SC2016
+  output="$(bash -c 'cd "$1/sample"; source ../script/bootstrap.bash; "$2" "$3"' bash "$fixture" "$helper" "$message")"
+  [[ "$output" == *"$message" ]] || exit 1
+done
+# shellcheck disable=SC2016
+if output="$(bash -c 'cd "$1/sample"; source ../script/bootstrap.bash; fail "$2"' bash "$fixture" "$message")"; then
+  printf 'fail returned successfully\n' >&2
+  exit 1
+else
+  status=$?
+fi
+[ "$status" -eq 255 ]
+[[ "$output" == *"$message" ]]
+
 if FAKE_BREW_BUNDLE_FAIL=1 bash -c '
   cd "$1/sample"
   source ../script/bootstrap.bash
@@ -221,7 +251,7 @@ bash "$fixture/pkg-config/uninstall.sh"
 # Isolated modules exercise process exit, failures, nested installers, existing
 # traps and state changes without invoking a package manager.
 mkdir -p "$fixture/lifecycle" "$fixture/child"
-cat > "$fixture/lifecycle/install.sh" <<'EOF'
+cat > "$fixture/lifecycle/install.sh" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
@@ -244,7 +274,7 @@ if [ "${UNSAFE_PROGRESS:-}" = 1 ]; then
 fi
 if [ "${FAIL_INSTALL:-}" = 1 ]; then exit 17; fi
 EOF
-cat > "$fixture/lifecycle/uninstall.sh" <<'EOF'
+cat > "$fixture/lifecycle/uninstall.sh" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
@@ -253,7 +283,7 @@ module_disable
 : > "$HOME/uninstall-ran"
 if [ "${FAIL_UNINSTALL:-}" = 1 ]; then exit 23; fi
 EOF
-cat > "$fixture/child/install.sh" <<'EOF'
+cat > "$fixture/child/install.sh" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
@@ -339,7 +369,7 @@ for kind in file symlink dangling directory; do
   [ "$(cat "$HOME/user-data")" = 'user data' ]
   case "$kind" in
     file) [ "$(cat "$installed")" = 'user data' ] ;;
-    symlink|dangling) [ -L "$installed" ] ;;
+    symlink | dangling) [ -L "$installed" ] ;;
     directory) [ -d "$installed" ] ;;
   esac
 done
@@ -404,7 +434,10 @@ for kind in file symlink dangling; do
   new_home "unmanaged-$kind"
   case "$kind" in
     file) printf 'mine\n' > "$HOME/.starship" ;;
-    symlink) mkdir -p "$HOME/my-config"; ln -s "$HOME/my-config" "$HOME/.starship" ;;
+    symlink)
+      mkdir -p "$HOME/my-config"
+      ln -s "$HOME/my-config" "$HOME/.starship"
+      ;;
     dangling) ln -s "$HOME/missing-config" "$HOME/.starship" ;;
   esac
   bash "$fixture/starship/uninstall.sh"
@@ -468,12 +501,12 @@ FAKE_MISE_UNAVAILABLE=1 bash "$fixture/starship/uninstall.sh"
 new_home mise-partial
 mkdir -p "$fixture/partial" "$MISE_CONFIG_DIR/conf.d"
 printf '#!/usr/bin/env bash\n' > "$fixture/partial/install.sh"
-cat > "$fixture/partial/mise.toml" <<'EOF'
+cat > "$fixture/partial/mise.toml" << 'EOF'
 [tools]
 "github:starship/starship" = "latest"
 "github:example/tool" = "latest"
 EOF
-cat > "$fixture/partial/uninstall.sh" <<'EOF'
+cat > "$fixture/partial/uninstall.sh" << 'EOF'
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
@@ -548,7 +581,7 @@ for module in shared-first shared-last; do
   mkdir -p "$fixture/$module"
   printf '#!/usr/bin/env bash\n' > "$fixture/$module/install.sh"
   printf 'brew "shared-test"\n' > "$fixture/$module/Brewfile"
-  cat > "$fixture/$module/uninstall.sh" <<'EOF'
+  cat > "$fixture/$module/uninstall.sh" << 'EOF'
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
@@ -584,15 +617,17 @@ ln -s "$fixture/zsh/zshrc.symlink" "$HOME/.zshrc"
 : > "$HOME/.zsh_plugins.txt"
 mkdir -p "$HOME/.local/bin"
 ln -s "$test_dir/bin/mise" "$HOME/.local/bin/mise"
-cat > "$HOME/.zshenv" <<'EOF'
+cat > "$HOME/.zshenv" << 'EOF'
 brew() { "$BREW_STUB" "$@"; }
 EOF
 shell_probe() {
+  # The probe variable belongs to the child zsh environment.
+  # shellcheck disable=SC2016
   env -i HOME="$HOME" USER="$(id -un)" TERM=xterm PATH="$PATH" \
     XDG_CONFIG_HOME="$XDG_CONFIG_HOME" XDG_STATE_HOME="$XDG_STATE_HOME" \
     XDG_DATA_HOME="$XDG_DATA_HOME" MISE_CONFIG_DIR="$MISE_CONFIG_DIR" \
     FAKE_PACKAGES="$FAKE_PACKAGES" FAKE_BREW_PREFIX="$FAKE_BREW_PREFIX" BREW_STUB="$test_dir/bin/brew" \
-    "$zsh_bin" -ic 'print -r -- "${DOTFILES_MODULE_PROBE:-disabled}"' </dev/null
+    "$zsh_bin" -ic 'print -r -- "${DOTFILES_MODULE_PROBE:-disabled}"' < /dev/null
 }
 [ "$(shell_probe)" = loaded ]
 bash "$fixture/script/module-integration" pkg-config disable

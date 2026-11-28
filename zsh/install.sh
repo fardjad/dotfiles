@@ -8,6 +8,8 @@ module_enable
 
 bash "$DOTFILES/eza/install.sh"
 
+# Install this module's Brewfile without forwarding installer arguments.
+# shellcheck disable=SC2119
 brew_bundle_install
 
 ZSH_PATH="$(brew --prefix)/bin/zsh"

@@ -9,9 +9,10 @@ import stat
 import subprocess
 import termios
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Generic, TypeVar
+from typing import Generic, TypeVar
 
 
 @dataclass(frozen=True)
@@ -30,12 +31,7 @@ class Module:
 
 
 def _valid_name(name: str) -> bool:
-    return (
-        isinstance(name, str)
-        and name not in ("", ".", "..")
-        and "/" not in name
-        and name.isprintable()
-    )
+    return isinstance(name, str) and name not in ("", ".", "..") and "/" not in name and name.isprintable()
 
 
 def _state_home() -> Path:
@@ -64,7 +60,9 @@ def discover_modules(root: Path) -> list[Module]:
         except FileNotFoundError:
             break
         if not stat.S_ISDIR(directory_stat.st_mode):
-            raise ValueError(f"Unsafe installation state directory {state_directory}: expected a real directory, not a symlink or other file type")
+            raise ValueError(
+                f"Unsafe installation state directory {state_directory}: expected a real directory, not a symlink or other file type"
+            )
     modules = []
     for directory in root.iterdir():
         if (
@@ -82,12 +80,13 @@ def discover_modules(root: Path) -> list[Module]:
             recorded = False
         else:
             if not stat.S_ISREG(marker_stat.st_mode) or marker_stat.st_size != 0:
-                raise ValueError(f"Unsafe installation record {installed_marker}: expected an empty regular file, not a symlink or unmanaged content")
+                raise ValueError(
+                    f"Unsafe installation record {installed_marker}: expected an empty regular file, not a symlink or unmanaged content"
+                )
             recorded = True
         # zsh's *.zsh glob does not include hidden files.
         has_shell = any(
-            not fragment.name.startswith(".") and fragment.is_file()
-            for fragment in directory.glob("*.zsh")
+            not fragment.name.startswith(".") and fragment.is_file() for fragment in directory.glob("*.zsh")
         )
         modules.append(
             Module(
@@ -177,7 +176,11 @@ def plan_batch(root: Path, modules: list[Module], action: str, manager_directory
 
     def is_self_operation(item: tuple[Module, str]) -> bool:
         module, selected_action = item
-        return module.directory.resolve() == manager_directory and selected_action in {"install", "upgrade", "uninstall"}
+        return module.directory.resolve() == manager_directory and selected_action in {
+            "install",
+            "upgrade",
+            "uninstall",
+        }
 
     operations.sort(key=is_self_operation)
     return BatchPlan(operations, skipped, any(is_self_operation(item) for item in operations))
@@ -190,7 +193,7 @@ def run_planned_batch(plan: BatchPlan, run: Callable[[Module, str], tuple[T, boo
         result, succeeded = run(module, action)
         completed.append(result)
         if not succeeded:
-            return BatchRun(completed, plan.skipped, plan.operations[index + 1:])
+            return BatchRun(completed, plan.skipped, plan.operations[index + 1 :])
     return BatchRun(completed, plan.skipped, [])
 
 
@@ -251,7 +254,11 @@ class LogGuard:
             os.close(fd)
             paths = []
             for path in self.directory.iterdir():
-                if path == session.path or not path.name.endswith(".log") or not path.name.startswith(("session-", "operation-")):
+                if (
+                    path == session.path
+                    or not path.name.endswith(".log")
+                    or not path.name.startswith(("session-", "operation-"))
+                ):
                     continue
                 info = path.lstat()
                 if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1:

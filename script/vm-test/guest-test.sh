@@ -30,6 +30,8 @@ mise exec -- docker run --rm docker.io/library/alpine:3 /bin/true
 # the installed interactive Zsh configuration and mise-managed tools.
 zsh_bin="$(brew --prefix)/bin/zsh"
 user="$(id -un)"
+# The script is evaluated by the clean child zsh, not by this shell.
+# shellcheck disable=SC2016
 env -i HOME="$HOME" USER="$user" LOGNAME="$user" TERM=dumb PATH=/usr/bin:/bin \
   "$zsh_bin" -lic '
     set -e

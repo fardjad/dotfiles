@@ -16,7 +16,7 @@ packages:
 
 write_files:
   - path: /etc/profile.d/vm-test.sh
-    permissions: '0644'
+    permissions: "0644"
     content: |
       if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
         eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -24,7 +24,7 @@ write_files:
       export PATH="$HOME/.local/bin:$PATH"
       export DOCKER_HOST=unix:///run/podman/podman.sock
   - path: /etc/zprofile
-    permissions: '0644'
+    permissions: "0644"
     content: |
       # Zsh does not source /etc/profile; load the system login environment.
       for profile in /etc/profile.d/*.sh(N); do
@@ -32,13 +32,13 @@ write_files:
       done
       unset profile
   - path: /etc/systemd/system/podman.socket.d/10-docker-group.conf
-    permissions: '0644'
+    permissions: "0644"
     content: |
       [Socket]
       SocketGroup=docker
       SocketMode=0660
   - path: /usr/local/sbin/vm-test-provision
-    permissions: '0755'
+    permissions: "0755"
     content: |
       #!/bin/bash
       set -euo pipefail
@@ -69,4 +69,4 @@ write_files:
         --unix-socket /run/podman/podman.sock http://localhost/_ping > /dev/null
 
 runcmd:
-  - [ /bin/bash, /usr/local/sbin/vm-test-provision ]
+  - [/bin/bash, /usr/local/sbin/vm-test-provision]

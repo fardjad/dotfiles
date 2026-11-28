@@ -12,19 +12,19 @@ cp "$repo_dir/dotfiles-manager/install.sh" "$repo_dir/dotfiles-manager/uninstall
   "$repo_dir/dotfiles-manager/dotfiles-manager" "$repo_dir/dotfiles-manager/pyproject.toml" \
   "$repo_dir/dotfiles-manager/uv.lock" "$fixture/dotfiles-manager/"
 for module in python uv; do
-  cat > "$fixture/$module/install.sh" <<'EOF'
+  cat > "$fixture/$module/install.sh" << 'EOF'
 #!/usr/bin/env bash
 printf 'installed\n' >> "$MODULE_INSTALL_LOG"
 EOF
 done
-cat > "$test_dir/bin/mise" <<'EOF'
+cat > "$test_dir/bin/mise" << 'EOF'
 #!/usr/bin/env bash
 case "$*" in
   *github:astral-sh/uv*) printf '%s\n' "$FAKE_UV" ;;
   *) printf '%s\n' "$FAKE_PYTHON" ;;
 esac
 EOF
-cat > "$test_dir/bin/fake-python-old" <<'EOF'
+cat > "$test_dir/bin/fake-python-old" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 if [ "${1:-}" = -I ]; then
@@ -44,7 +44,7 @@ printf '%s\n' "$@" > "$APP_LOG"
 EOF
 cp "$test_dir/bin/fake-python-old" "$test_dir/bin/fake-python-new"
 cp "$test_dir/bin/fake-python-old" "$test_dir/bin/fake-python-third"
-cat > "$test_dir/bin/fake-uv" <<'EOF'
+cat > "$test_dir/bin/fake-uv" << 'EOF'
 #!/usr/bin/env bash
 set -eu
 if [ "$1" = venv ] && [ "$2" = --allow-existing ] && [ "$3" = --python ]; then
@@ -206,6 +206,8 @@ fi
 cp "$repo_dir/script/setup" "$fixture/script/"
 mkdir -p "$fixture/regular" "$fixture/example.optional"
 for module in dotfiles-manager regular example.optional python uv; do
+  # The generated installer expands ORDER_LOG when it runs, not here.
+  # shellcheck disable=SC2016
   printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s" >> "$ORDER_LOG"\n' "$module" > "$fixture/$module/install.sh"
 done
 printf '#!/usr/bin/env bash\nexit 0\n' > "$test_dir/bin/brew"

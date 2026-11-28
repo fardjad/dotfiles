@@ -25,5 +25,6 @@ herdr_bin="$(mise which herdr --tool herdr)"
 python_bin="$(mise -C "$DOTFILES/python" which python3 --tool python)"
 cargo_bin="$(mise -C "$DOTFILES/rust" which cargo --tool rust)"
 [ -x "$herdr_bin" ] && [ -x "$python_bin" ] && [ -x "$cargo_bin" ] || fail 'mise did not provide Herdr, Python and Cargo executables'
-export PATH="$(dirname "$cargo_bin"):$PATH"
+PATH="$(dirname "$cargo_bin"):$PATH"
+export PATH
 HERDR_BIN="$herdr_bin" "$python_bin" ./install-plugins.py

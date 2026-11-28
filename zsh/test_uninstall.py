@@ -1,10 +1,9 @@
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,23 +43,34 @@ class ZshUninstallTest(unittest.TestCase):
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.script("id", 'test "$*" = "-un" || exit 1\nprintf "tester\\n"\n')
-        self.script("getent", '''
+        self.script(
+            "getent",
+            """
 [ "${LOOKUP_FAIL:-}" != 1 ] || exit 1
 [ "$*" = "passwd tester" ] || exit 1
 printf 'tester:x:1000:1000::/home/tester:%s\\n' "$(cat "$LOGIN_SHELL_FILE")"
-''')
-        self.script("dscl", '''
+""",
+        )
+        self.script(
+            "dscl",
+            """
 [ "${LOOKUP_FAIL:-}" != 1 ] || exit 1
 [ "$*" = ". -read /Users/tester UserShell" ] || exit 1
 printf 'UserShell: %s\\n' "$(cat "$LOGIN_SHELL_FILE")"
-''')
-        self.script("grep", '''
+""",
+        )
+        self.script(
+            "grep",
+            """
 case "$*" in
   *" /etc/shells") [ "${NO_SYSTEM_SHELLS:-}" != 1 ] ;;
   *) exec /usr/bin/grep "$@" ;;
 esac
-''')
-        self.script("chsh", '''
+""",
+        )
+        self.script(
+            "chsh",
+            """
 [ "${CHSH_FAIL:-}" != 1 ] || exit 1
 case "$*" in
   "-u tester -s /bin/zsh"|"tester -s /bin/zsh") shell=/bin/zsh ;;
@@ -69,12 +79,18 @@ case "$*" in
 esac
 printf '%s\\n' "$shell" >> "$CHSH_LOG"
 [ "${CHSH_NO_CHANGE:-}" = 1 ] || printf '%s\\n' "$shell" > "$LOGIN_SHELL_FILE"
-''')
-        self.script("sudo", '''
+""",
+        )
+        self.script(
+            "sudo",
+            """
 [ "$1" = chsh ] || exit 1
 exec "$@"
-''')
-        self.script("brew", '''
+""",
+        )
+        self.script(
+            "brew",
+            """
 case "$*" in
   --prefix) printf '%s\\n' "$BREW_PREFIX" ;;
   --cellar) printf '%s/Cellar\\n' "$BREW_PREFIX" ;;
@@ -89,7 +105,8 @@ case "$*" in
     rm -f "$PACKAGES/$name" ;;
   *) printf 'unexpected brew command: %s\\n' "$*" >&2; exit 1 ;;
 esac
-''')
+""",
+        )
         self.chsh_log = self.root / "chsh-log"
         self.bash_env = self.root / "bash-env"
         self.bash_env.write_text("OSTYPE=linux-gnu\n")
@@ -113,14 +130,17 @@ esac
     def uninstall(self, **env):
         return subprocess.run(
             ["/bin/bash", str(self.module / "uninstall.sh")],
-            env={**self.env, **env}, text=True, capture_output=True,
+            env={**self.env, **env},
+            text=True,
+            capture_output=True,
+            check=False,
         )
 
     def test_managed_shell_is_changed_before_removal_on_linux_and_macos(self):
         system_shell = next(
-            path for path in ("/bin/zsh", "/bin/bash")
-            if os.access(path, os.X_OK)
-            and os.path.realpath(path).startswith(("/bin/", "/usr/bin/"))
+            path
+            for path in ("/bin/zsh", "/bin/bash")
+            if os.access(path, os.X_OK) and os.path.realpath(path).startswith(("/bin/", "/usr/bin/"))
         )
         for platform in ("linux-gnu", "darwin23"):
             with self.subTest(platform=platform):

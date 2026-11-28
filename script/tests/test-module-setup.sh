@@ -34,7 +34,7 @@ for tool in python bun just rust; do
   printf '#!/bin/sh\nexit 0\n' > "$fixture/$tool/install.sh"
   chmod +x "$fixture/$tool/install.sh"
 done
-cat > "$fixture/bin/mise" <<'EOF'
+cat > "$fixture/bin/mise" << 'EOF'
 #!/bin/sh
 [ "$1" = -C ] && shift 2
 [ "$1" = which ] && shift
@@ -46,7 +46,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 EOF
-cat > "$fixture/bin/git" <<'EOF'
+cat > "$fixture/bin/git" << 'EOF'
 #!/bin/sh
 [ "$1" = -C ] && shift 2
 case "$1" in
@@ -55,7 +55,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 EOF
-cat > "$fixture/tools/just/bin/just" <<'EOF'
+cat > "$fixture/tools/just/bin/just" << 'EOF'
 #!/bin/sh
 [ "$1" = install-patched-version ] || exit 1
 [ "$(command -v python3)" = "$TEST_TOOLS/python/bin/python3" ] || exit 1
@@ -63,7 +63,7 @@ cat > "$fixture/tools/just/bin/just" <<'EOF'
 [ "$(command -v cargo)" = "$TEST_TOOLS/rust/bin/cargo" ] || exit 1
 printf 'built\n' > "$HOME/.jcode/built"
 EOF
-cat > "$fixture/tools/bun/bin/bun" <<'EOF'
+cat > "$fixture/tools/bun/bin/bun" << 'EOF'
 #!/bin/sh
 [ "$1" = tools/scripts/setup_assets.ts ] || exit 1
 printf 'assets\n' > "$HOME/.jcode/assets"
@@ -80,7 +80,7 @@ home="$test_dir/herdr-source-home"
 mkdir -p "$fixture/herdr" "$fixture/tools/herdr/bin" "$home"
 cp "$repo_dir/herdr/install.sh" "$repo_dir/herdr/install-plugins.py" "$repo_dir/herdr/mise.toml" "$fixture/herdr/"
 cp -R "$repo_dir/herdr/herdr.symlink" "$fixture/herdr/"
-cat > "$fixture/bin/mise" <<'EOF'
+cat > "$fixture/bin/mise" << 'EOF'
 #!/bin/sh
 if [ "$1" = --yes ]; then [ "$2" = install ] && exit 0; exit 1; fi
 if [ "$1" = -C ]; then shift 2; fi
@@ -92,7 +92,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 EOF
-cat > "$fixture/tools/python/bin/python3" <<'EOF'
+cat > "$fixture/tools/python/bin/python3" << 'EOF'
 #!/bin/sh
 [ "$1" = ./install-plugins.py ] || exit 1
 [ "$(command -v cargo)" = "$TEST_TOOLS/rust/bin/cargo" ] || exit 1
@@ -153,20 +153,20 @@ cp -R "$repo_dir/zsh/fsh.symlink" "$zsh_fixture/zsh/"
 for tool in bash chmod dirname mkdir rm ln readlink sed cut awk basename whoami; do
   ln -s "$(command -v "$tool")" "$bin/$tool"
 done
-cat > "$bin/grep" <<'EOF'
+cat > "$bin/grep" << 'EOF'
 #!/bin/sh
 case "$*" in *" /etc/shells") exit 0 ;; esac
 exec /usr/bin/grep "$@"
 EOF
-cat > "$bin/brew" <<'EOF'
+cat > "$bin/brew" << 'EOF'
 #!/bin/sh
 if [ "$1" = --prefix ]; then printf '%s\n' "$TEST_BREW_PREFIX"; fi
 EOF
-cat > "$bin/getent" <<'EOF'
+cat > "$bin/getent" << 'EOF'
 #!/bin/sh
 printf 'user:x:1:1::/:%s/bin/zsh\n' "$TEST_BREW_PREFIX"
 EOF
-cat > "$bin/mise" <<'EOF'
+cat > "$bin/mise" << 'EOF'
 #!/bin/sh
 if [ "$*" = '--yes install cargo:eza' ]; then
   [ "${TEST_EZA_FAIL:-0}" != 1 ] || exit 1
@@ -185,10 +185,21 @@ run_installer() {
     /bin/bash -c 'OSTYPE="${TEST_OSTYPE:-linux-gnu}"; source "$0"' "$root/$1/install.sh"
 }
 assert_contains() {
-  case "$1" in *"$2"*) ;; *) printf 'Expected message: %s\n' "$2" >&2; exit 1 ;; esac
+  case "$1" in
+    *"$2"*) ;;
+    *)
+      printf 'Expected message: %s\n' "$2" >&2
+      exit 1
+      ;;
+  esac
 }
 assert_omits() {
-  case "$1" in *"$2"*) printf 'Unexpected message: %s\n' "$2" >&2; exit 1 ;; esac
+  case "$1" in
+    *"$2"*)
+      printf 'Unexpected message: %s\n' "$2" >&2
+      exit 1
+      ;;
+  esac
 }
 
 # Zsh setup provides the listing tool even when the incoming PATH has none.

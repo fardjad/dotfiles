@@ -12,7 +12,19 @@ import traceback
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import ClassVar
 
+from manager import (
+    BatchPlan,
+    LogGuard,
+    Module,
+    SessionLog,
+    command_for,
+    discover_modules,
+    plan_batch,
+    run_interactive,
+    run_planned_batch,
+)
 from rich.text import Text
 from textual import on
 from textual.app import App, ComposeResult
@@ -33,12 +45,10 @@ from textual.widgets import (
     TextArea,
 )
 
-from manager import BatchPlan, LogGuard, Module, SessionLog, command_for, discover_modules, plan_batch, run_interactive, run_planned_batch
-
 ROOT = Path(__file__).resolve().parent.parent
 WARNING_LINE = re.compile(
-    r"\[\s*\?\?\s*\]|\b(?:warn(?:ing)?|error|fail(?:ed|ure)?|missing|unable|denied|"
-    r"requires?|please|manual|attention|not found|not installed|skipp(?:ed|ing)|"
+    r"\[\s*\?\?\s*\]|\b(?:warn(?:ing)?|error|failure|fail(?:ed)?|missing|unable|denied|"
+    r"requires?|please|manual|attention|not found|not installed|skip(?:ped|ping)|"
     r"restart|reboot|review|follow|action|run|check)\b",
     re.IGNORECASE,
 )
@@ -130,7 +140,7 @@ def execute(operation: Operation) -> Result:
     error = None
     try:
         code = run_interactive(operation.command, operation.cwd, operation.log_path, operation.session)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 — Report any operation failure as a result.
         error = str(exc) or type(exc).__name__
 
     output = ""
@@ -143,7 +153,7 @@ def execute(operation: Operation) -> Result:
     return Result(
         module_name=operation.module.name,
         action=operation.action,
-        timestamp=datetime.now(),
+        timestamp=datetime.now(),  # noqa: DTZ005 — Result timestamps are local and naive.
         log_path=operation.log_path,
         exit_code=code,
         error=error,
@@ -211,11 +221,14 @@ def module_documentation(root: Path, module: Module) -> str:
         if start is None and slug == anchor:
             start = index
             level = len(heading.group(1))
-    return "".join(lines[start:]) if start is not None else f"Documentation section #{anchor} was not found in {target}."
+    return (
+        "".join(lines[start:]) if start is not None else f"Documentation section #{anchor} was not found in {target}."
+    )
 
 
 def run_batch(batch: Batch) -> list[Result]:
     """Run the confirmed operations in order, stopping at the first failure."""
+
     def run_one(module: Module, action: str) -> tuple[Result, bool]:
         message = f"Running {action} for {module.name}. Script output follows; respond to terminal prompts as needed."
         print(f"\n{message}\n", flush=True)
@@ -225,8 +238,8 @@ def run_batch(batch: Batch) -> list[Result]:
             batch.session.write(f"Working directory: {batch.cwd}\nCommand: {shlex.join(command)}\nOutput:\n")
             log_path = new_log()
             result = execute(Operation(batch.cwd, module, action, command, log_path, batch.session))
-        except Exception as exc:
-            result = Result(module.name, action, datetime.now(), None, None, str(exc) or type(exc).__name__, "")
+        except Exception as exc:  # noqa: BLE001 — Stop the batch on any operation failure.
+            result = Result(module.name, action, datetime.now(), None, None, str(exc) or type(exc).__name__, "")  # noqa: DTZ005 — Preserve local naive timestamps.
         summary = f"\n{result.summary()}\n\nHighlighted lines:\n{result.highlights()}\n"
         try:
             batch.session.write(summary)
@@ -255,7 +268,9 @@ def batch_description(plan: BatchPlan) -> str:
     for module, action in plan.operations:
         if action in {"install", "upgrade"}:
             upgrade = module.directory / "upgrade.sh"
-            script = "upgrade.sh" if action == "upgrade" and (upgrade.exists() or upgrade.is_symlink()) else "install.sh"
+            script = (
+                "upgrade.sh" if action == "upgrade" and (upgrade.exists() or upgrade.is_symlink()) else "install.sh"
+            )
             suffix = f" using {script}"
             if action == "upgrade" and script == "install.sh":
                 suffix += " (fallback; may not upgrade every tool)"
@@ -270,7 +285,9 @@ def batch_description(plan: BatchPlan) -> str:
     if not plan.operations:
         lines.append("\nNo selected targets are applicable; nothing will run.")
     elif any(action == "uninstall" for _, action in plan.operations):
-        lines.append("\nUninstallers may remove pre-existing tools and casks may alter user data or system files. Review each uninstaller.")
+        lines.append(
+            "\nUninstallers may remove pre-existing tools and casks may alter user data or system files. Review each uninstaller."
+        )
     if any(action in {"enable", "disable"} for _, action in plan.operations):
         lines.append("\nShell changes affect new Zsh sessions only; they do not install or remove tools.")
     if any(action in {"install", "upgrade", "uninstall"} for _, action in plan.operations):
@@ -278,12 +295,14 @@ def batch_description(plan: BatchPlan) -> str:
     if plan.operations:
         lines.append("\nExecution stops at the first failure; remaining targets will be reported as unrun.")
     if plan.handoff:
-        lines.append("\nThe manager will close before the whole batch; its own operation runs last. Results will be reported in the terminal.")
+        lines.append(
+            "\nThe manager will close before the whole batch; its own operation runs last. Results will be reported in the terminal."
+        )
     return "\n".join(lines)
 
 
 class ConfirmOperation(ModalScreen[bool]):
-    BINDINGS = [("escape", "cancel", "Cancel")]
+    BINDINGS: ClassVar[list[tuple[str, str, str]]] = [("escape", "cancel", "Cancel")]
 
     def __init__(self, description: str, action: str, allowed: bool = True) -> None:
         super().__init__()
@@ -317,7 +336,7 @@ class ConfirmOperation(ModalScreen[bool]):
 
 
 class HelpScreen(ModalScreen[None]):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding]] = [
         Binding("escape", "close", "Close"),
         Binding("question_mark", "close", "Close", show=False),
         Binding("f1", "close", "Close", show=False),
@@ -327,24 +346,26 @@ class HelpScreen(ModalScreen[None]):
         with Vertical(id="help-dialog"):
             yield Label("Keyboard shortcuts", id="help-title")
             with VerticalScroll(id="help-scroll"):
-                yield Static(Text(
-                    "? / F1      Help; Esc closes this dialog\n"
-                    "Tab         Move between controls\n"
-                    "j / k       Move through lists or scroll content\n"
-                    "g / G       First / last item or top / bottom\n"
-                    "h / l       Focus list / details pane\n"
-                    "Space / Enter  Toggle module selection\n"
-                    "/ / Ctrl+G  Search; Esc leaves the filter\n"
-                    "F2 / F3     Modules / history\n"
-                    "Ctrl+O      Install or upgrade\n"
-                    "Ctrl+P      Uninstall\n"
-                    "Ctrl+T      Toggle shell integration\n"
-                    "Ctrl+N / Ctrl+L  Select visible / clear selection\n"
-                    "Ctrl+R / Ctrl+Q  Refresh / quit\n"
-                    "F4 / F5     Command palette / session log path\n\n"
-                    "? works outside text fields; F1 works in them.\n"
-                    "Module actions work on the Modules tab and open confirmation."
-                ))
+                yield Static(
+                    Text(
+                        "? / F1      Help; Esc closes this dialog\n"
+                        "Tab         Move between controls\n"
+                        "j / k       Move through lists or scroll content\n"
+                        "g / G       First / last item or top / bottom\n"
+                        "h / l       Focus list / details pane\n"
+                        "Space / Enter  Toggle module selection\n"
+                        "/ / Ctrl+G  Search; Esc leaves the filter\n"
+                        "F2 / F3     Modules / history\n"
+                        "Ctrl+O      Install or upgrade\n"
+                        "Ctrl+P      Uninstall\n"
+                        "Ctrl+T      Toggle shell integration\n"
+                        "Ctrl+N / Ctrl+L  Select visible / clear selection\n"
+                        "Ctrl+R / Ctrl+Q  Refresh / quit\n"
+                        "F4 / F5     Command palette / session log path\n\n"
+                        "? works outside text fields; F1 works in them.\n"
+                        "Module actions work on the Modules tab and open confirmation."
+                    )
+                )
             yield Button("Close", id="close-help", variant="primary")
 
     @on(Button.Pressed, "#close-help")
@@ -356,7 +377,7 @@ class HelpScreen(ModalScreen[None]):
 
 
 class SessionLogScreen(ModalScreen[None]):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding]] = [
         Binding("escape", "close", "Close"),
         Binding("f5", "close", "Close", show=False),
     ]
@@ -382,7 +403,7 @@ class SessionLogScreen(ModalScreen[None]):
 
 
 class VimOptionList(OptionList):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding]] = [
         Binding("j", "cursor_down", "Down", show=False),
         Binding("k", "cursor_up", "Up", show=False),
         Binding("g", "first", "First", show=False),
@@ -391,7 +412,7 @@ class VimOptionList(OptionList):
 
 
 class VimScroll(VerticalScroll):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding]] = [
         Binding("j", "scroll_down", "Down", show=False),
         Binding("k", "scroll_up", "Up", show=False),
         Binding("g", "scroll_home", "Top", show=False),
@@ -400,7 +421,7 @@ class VimScroll(VerticalScroll):
 
 
 class VimTextArea(TextArea):
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding]] = [
         Binding("j", "cursor_down", "Down", show=False, priority=True),
         Binding("k", "cursor_up", "Up", show=False, priority=True),
         Binding("g", "scroll_home", "Top", show=False, priority=True),
@@ -412,18 +433,18 @@ class VimTextArea(TextArea):
 
 
 class FilterInput(Input):
-    BINDINGS = [Binding("escape", "app.show_modules", "Close filter", show=False)]
+    BINDINGS: ClassVar[list[Binding]] = [Binding("escape", "app.show_modules", "Close filter", show=False)]
 
 
 class ModuleOptionList(VimOptionList):
-    BINDINGS = [Binding("space", "select", "Select", show=False)]
+    BINDINGS: ClassVar[list[Binding]] = [Binding("space", "select", "Select", show=False)]
 
 
 class ModuleManager(App[Batch | None]):
     CSS_PATH = "app.tcss"
     TITLE = "Dotfiles Module Manager"
     COMMAND_PALETTE_BINDING = "f4"
-    BINDINGS = [
+    BINDINGS: ClassVar[list[Binding | tuple[str, str, str]]] = [
         Binding("question_mark", "show_help", "Help", key_display="?"),
         Binding("f1", "show_help", "Help", show=False),
         Binding("f5", "show_session_log", "Log"),
@@ -462,7 +483,10 @@ class ModuleManager(App[Batch | None]):
         yield Header()
         with TabbedContent(initial="modules", id="views"):
             with TabPane("Modules", id="modules"):
-                yield Static("j/k or Up/Down highlights; Space or Enter toggles selection. h/l focuses list/details; / searches. With no marks, the highlight is the target.", id="navigation")
+                yield Static(
+                    "j/k or Up/Down highlights; Space or Enter toggles selection. h/l focuses list/details; / searches. With no marks, the highlight is the target.",
+                    id="navigation",
+                )
                 with Horizontal(id="module-layout"):
                     with Vertical(id="module-list-pane"):
                         yield Label("Filter modules")
@@ -483,7 +507,10 @@ class ModuleManager(App[Batch | None]):
                         yield Markdown("", id="module-documentation")
                 yield Static("", id="module-status")
             with TabPane("History & output", id="history"):
-                yield Static("j/k or Up/Down selects a run. h/l focuses list/output; Tab moves between result fields.", id="history-navigation")
+                yield Static(
+                    "j/k or Up/Down selects a run. h/l focuses list/output; Tab moves between result fields.",
+                    id="history-navigation",
+                )
                 with Horizontal(id="history-layout"):
                     with Vertical(id="history-list-pane"):
                         yield Label("Session runs")
@@ -504,15 +531,21 @@ class ModuleManager(App[Batch | None]):
     def refresh_modules(self) -> None:
         previous = self.selected.name if self.selected else None
         try:
-            self.modules = [module for module in discover_modules(self.root) if module.name != Path(__file__).resolve().parent.name]
-        except Exception as exc:
+            self.modules = [
+                module for module in discover_modules(self.root) if module.name != Path(__file__).resolve().parent.name
+            ]
+        except Exception as exc:  # noqa: BLE001 — Keep discovery failures visible in the UI.
             self.modules = []
-            self.query_one("#module-status", Static).update(Text(f"Module discovery failed: {exc}. Check the reported path and refresh (Ctrl+R)."))
+            self.query_one("#module-status", Static).update(
+                Text(f"Module discovery failed: {exc}. Check the reported path and refresh (Ctrl+R).")
+            )
             self.log_event(f"\nModule discovery failed: {exc}\n")
         else:
             self.selected_names.intersection_update(module.name for module in self.modules)
             self.query_one("#module-status", Static).update(
-                Text(f"{len(self.modules)} modules discovered. Records are historical, not live package detection; shell integration is tracked separately.")
+                Text(
+                    f"{len(self.modules)} modules discovered. Records are historical, not live package detection; shell integration is tracked separately."
+                )
             )
         self.filter_modules(previous)
 
@@ -522,7 +555,9 @@ class ModuleManager(App[Batch | None]):
         options = self.screen_stack[0].query_one("#module-list", OptionList)
         options.clear_options()
         options.add_options(
-            Text(f"[{'x' if module.name in self.selected_names else ' '}] {module.name}{' [recorded]' if module.recorded else ''}")
+            Text(
+                f"[{'x' if module.name in self.selected_names else ' '}] {module.name}{' [recorded]' if module.recorded else ''}"
+            )
             for module in self.filtered
         )
         if self.filtered:
@@ -571,7 +606,11 @@ class ModuleManager(App[Batch | None]):
         shell_targets = [target for target in targets if target.has_shell]
         shell_states = {target.integration for target in shell_targets}
         toggle_button = self.screen_stack[0].query_one("#toggle-integration", Button)
-        toggle_button.label = {"enabled": "Disable", "disabled": "Enable"}.get(next(iter(shell_states)), "Toggle") if len(shell_states) == 1 else "Toggle"
+        toggle_button.label = (
+            {"enabled": "Disable", "disabled": "Enable"}.get(next(iter(shell_states)), "Toggle")
+            if len(shell_states) == 1
+            else "Toggle"
+        )
         toggle_button.disabled = not shell_targets
         for action in ("install-upgrade", "uninstall"):
             self.screen_stack[0].query_one(f"#{action}", Button).disabled = not targets
@@ -660,7 +699,9 @@ class ModuleManager(App[Batch | None]):
             self.session.write(message)
             return True
         except OSError as exc:
-            self.query_one("#module-status", Static).update(Text(f"Could not write session log: {exc}. No new operation was started."))
+            self.query_one("#module-status", Static).update(
+                Text(f"Could not write session log: {exc}. No new operation was started.")
+            )
             return False
 
     def confirm_batch(self, confirmed: bool, batch: Batch) -> None:
@@ -676,12 +717,14 @@ class ModuleManager(App[Batch | None]):
         try:
             with self.suspend():
                 results = run_batch(batch)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — Report failures and unrun batch targets.
             module, action = batch.plan.operations[0]
             self.log_event(f"\nCould not run batch: {traceback.format_exc()}\n")
-            result = Result(module.name, action, datetime.now(), None, None, f"Could not run batch: {exc}", "")
+            result = Result(module.name, action, datetime.now(), None, None, f"Could not run batch: {exc}", "")  # noqa: DTZ005 — Preserve local naive timestamps.
             result.unrun = tuple(f"{target.name} ({next_action})" for target, next_action in batch.plan.operations[1:])
-            result.skipped = tuple(f"{target.name} ({next_action}): {reason}" for target, next_action, reason in batch.plan.skipped)
+            result.skipped = tuple(
+                f"{target.name} ({next_action}): {reason}" for target, next_action, reason in batch.plan.skipped
+            )
             results = [result]
         self.refresh_modules()
         for result in results:
@@ -715,7 +758,11 @@ class ModuleManager(App[Batch | None]):
 
     def action_focus_pane(self, side: str) -> None:
         view = self.query_one("#views", TabbedContent).active
-        target = ("#module-list" if side == "left" else "#module-details-pane") if view == "modules" else ("#history-list" if side == "left" else "#output")
+        target = (
+            ("#module-list" if side == "left" else "#module-details-pane")
+            if view == "modules"
+            else ("#history-list" if side == "left" else "#output")
+        )
         self.query_one(target).focus()
 
     def _handle_exception(self, error: Exception) -> None:

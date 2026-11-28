@@ -18,8 +18,8 @@ the code structure, and "more is safer" are not reasons.
 
 When an agent writes the implementation, reviewing every line may not be
 practical or the best use of a human's time. A focused test suite gives the
-reviewer a way to answer two questions: *did we build the right thing?* and *can
-we prove it works?* That only works if:
+reviewer a way to answer two questions: _did we build the right thing?_ and _can
+we prove it works?_ That only works if:
 
 - **The suite is small enough to read.** Redundant tests make review harder
   and can hide the important ones.

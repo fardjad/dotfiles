@@ -4,12 +4,12 @@
 import json
 import mimetypes
 import os
-from pathlib import Path
 import re
 import tempfile
 import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from uuid import uuid4
 
@@ -22,10 +22,7 @@ HOST = "127.0.0.1"
 PORT = 8765
 MAX_BODY = 1024 * 1024
 NOTES_LOCK = threading.Lock()
-INJECTION = (
-    b'<link rel="stylesheet" href="/__review/review.css">\n'
-    b'<script defer src="/__review/review.js"></script>\n'
-)
+INJECTION = b'<link rel="stylesheet" href="/__review/review.css">\n<script defer src="/__review/review.js"></script>\n'
 
 
 class RequestError(Exception):
@@ -42,9 +39,12 @@ def decoded_path(path):
         path = unquote(path, errors="strict")
     except UnicodeDecodeError:
         raise RequestError(400, "Invalid path encoding") from None
-    if ("\\" in path or path.startswith("//")
-            or any(ord(char) < 32 or ord(char) == 127 for char in path)
-            or any(part in (".", "..") for part in path.split("/"))):
+    if (
+        "\\" in path
+        or path.startswith("//")
+        or any(ord(char) < 32 or ord(char) == 127 for char in path)
+        or any(part in (".", "..") for part in path.split("/"))
+    ):
         raise RequestError(400, "Invalid path")
     return path
 
@@ -73,8 +73,11 @@ def source_for(page):
 
 
 def valid_anchor(anchor):
-    return (isinstance(anchor, dict) and set(anchor) == {"prefix", "suffix"}
-            and all(isinstance(value, str) for value in anchor.values()))
+    return (
+        isinstance(anchor, dict)
+        and set(anchor) == {"prefix", "suffix"}
+        and all(isinstance(value, str) for value in anchor.values())
+    )
 
 
 def load_notes():
@@ -107,8 +110,12 @@ def save_notes(notes):
     try:
         NOTES.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=NOTES.parent, prefix=".notes.",
-            suffix=".tmp", delete=False,
+            mode="w",
+            encoding="utf-8",
+            dir=NOTES.parent,
+            prefix=".notes.",
+            suffix=".tmp",
+            delete=False,
         ) as stream:
             name = stream.name
             json.dump(notes, stream, ensure_ascii=False, indent=2)
@@ -149,8 +156,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def json_response(self, status, value):
-        self.respond(status, json.dumps(value, ensure_ascii=False).encode("utf-8"),
-                     "application/json; charset=utf-8")
+        self.respond(status, json.dumps(value, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
     def handle_request(self):
         try:
@@ -214,11 +220,13 @@ class ReviewHandler(BaseHTTPRequestHandler):
     def create_note(self):
         data = self.read_json()
         fields = ("page", "quote", "section", "comment")
-        if (not isinstance(data, dict)
-                or not set(fields) <= set(data) <= set(fields) | {"anchor"}
-                or any(not isinstance(data[field], str) for field in fields)
-                or not data["comment"].strip()
-                or ("anchor" in data and not valid_anchor(data["anchor"]))):
+        if (
+            not isinstance(data, dict)
+            or not set(fields) <= set(data) <= set(fields) | {"anchor"}
+            or any(not isinstance(data[field], str) for field in fields)
+            or not data["comment"].strip()
+            or ("anchor" in data and not valid_anchor(data["anchor"]))
+        ):
             raise RequestError(400, "Expected page, quote, section and non-empty comment strings and optional anchor")
         try:
             for field in fields:
@@ -245,8 +253,12 @@ class ReviewHandler(BaseHTTPRequestHandler):
         if not re.fullmatch(r"[0-9a-f]{32}", note_id):
             raise RequestError(400, "Invalid note id")
         data = self.read_json()
-        if (not isinstance(data, dict) or set(data) != {"comment"}
-                or not isinstance(data["comment"], str) or not data["comment"].strip()):
+        if (
+            not isinstance(data, dict)
+            or set(data) != {"comment"}
+            or not isinstance(data["comment"], str)
+            or not data["comment"].strip()
+        ):
             raise RequestError(400, "Expected a non-empty comment string")
         try:
             data["comment"].encode("utf-8")
@@ -260,7 +272,6 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 self.json_response(200, note)
                 return
         raise RequestError(404, "Note not found")
-
 
     def delete_note(self, note_id):
         if not re.fullmatch(r"[0-9a-f]{32}", note_id):
@@ -292,9 +303,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
         body = file.read_bytes()
         content_type = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
         if file.suffix.lower() in (".html", ".htm"):
-            match = re.search(br"</head\s*>", body, re.IGNORECASE)
+            match = re.search(rb"</head\s*>", body, re.IGNORECASE)
             if match:
-                body = body[:match.start()] + INJECTION + body[match.start():]
+                body = body[: match.start()] + INJECTION + body[match.start() :]
             else:
                 body = INJECTION + body
             content_type = "text/html; charset=utf-8"

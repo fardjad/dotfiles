@@ -16,21 +16,21 @@ The tables include repository customizations and useful LazyVim defaults. For le
 
 ### Explorer
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl-/` or `,fE` | Toggle the Snacks explorer rooted at the current working directory. |
-| `,e` | Toggle the explorer rooted at the project root. |
-| `.` in the explorer | Set the root to the selected directory or file's directory. |
-| `Ctrl-t` in the explorer | Open a terminal rooted at the selected item's directory. |
+| Shortcut                 | Action                                                              |
+| ------------------------ | ------------------------------------------------------------------- |
+| `Ctrl-/` or `,fE`        | Toggle the Snacks explorer rooted at the current working directory. |
+| `,e`                     | Toggle the explorer rooted at the project root.                     |
+| `.` in the explorer      | Set the root to the selected directory or file's directory.         |
+| `Ctrl-t` in the explorer | Open a terminal rooted at the selected item's directory.            |
 
 ### Panes
 
-| Shortcut | Action |
-| --- | --- |
-| `Ctrl-Alt-h` / `Ctrl-Alt-l` | Narrow / widen the current pane one step. |
+| Shortcut                    | Action                                        |
+| --------------------------- | --------------------------------------------- |
+| `Ctrl-Alt-h` / `Ctrl-Alt-l` | Narrow / widen the current pane one step.     |
 | `Ctrl-Alt-j` / `Ctrl-Alt-k` | Shorten / heighten the current pane one step. |
-| `Ctrl-w H` / `Ctrl-w L` | Move the current pane to the left / right. |
-| `Ctrl-w J` / `Ctrl-w K` | Move the current pane to the bottom / top. |
+| `Ctrl-w H` / `Ctrl-w L`     | Move the current pane to the left / right.    |
+| `Ctrl-w J` / `Ctrl-w K`     | Move the current pane to the bottom / top.    |
 
 Resizing works in normal and terminal modes. To move a pane from terminal input mode, press `Ctrl-\` then `Ctrl-n` first.
 
@@ -40,12 +40,12 @@ Press `,gg` to open lazygit at the repository root. Select a file and press `Spa
 
 ### Terminals
 
-| Shortcut | Action |
-| --- | --- |
-| `,t` | Open a new terminal in the current window. When it exits, restore the previous buffer without closing the pane. |
-| `,T` | Choose a Snacks terminal buffer, including a hidden one. |
-| `Ctrl-Backtick` | Toggle a Snacks terminal. Prefix it with a number to use an independent terminal; for example, `2` then `Ctrl-Backtick` selects terminal 2. Repeat the numbered shortcut to return to that terminal. |
-| `Ctrl-/` in terminal input mode | Hide the terminal. |
+| Shortcut                        | Action                                                                                                                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `,t`                            | Open a new terminal in the current window. When it exits, restore the previous buffer without closing the pane.                                                                                      |
+| `,T`                            | Choose a Snacks terminal buffer, including a hidden one.                                                                                                                                             |
+| `Ctrl-Backtick`                 | Toggle a Snacks terminal. Prefix it with a number to use an independent terminal; for example, `2` then `Ctrl-Backtick` selects terminal 2. Repeat the numbered shortcut to return to that terminal. |
+| `Ctrl-/` in terminal input mode | Hide the terminal.                                                                                                                                                                                   |
 
 In the `,T` picker, press `Enter` to open the selected terminal in the current window, `Ctrl-s` for a horizontal split, `Ctrl-v` for a vertical split, or `Ctrl-t` for a new tab.
 
@@ -53,12 +53,12 @@ To close a terminal window or split without ending its process, use `Ctrl-w c` o
 
 ### Buffers
 
-| Shortcut | Action |
-| --- | --- |
-| `Shift-h` or `[b` | Go to the previous buffer. |
-| `Shift-l` or `]b` | Go to the next buffer. |
-| `,,` or `,fb` | Search and switch to an open buffer. |
-| `,bj` | Pick a visible buffer by its displayed letter. |
+| Shortcut          | Action                                         |
+| ----------------- | ---------------------------------------------- |
+| `Shift-h` or `[b` | Go to the previous buffer.                     |
+| `Shift-l` or `]b` | Go to the next buffer.                         |
+| `,,` or `,fb`     | Search and switch to an open buffer.           |
+| `,bj`             | Pick a visible buffer by its displayed letter. |
 
 ### Reload configuration
 
@@ -68,12 +68,12 @@ Run `:ReloadConfig` to reload user options, autocmds, and keymaps without restar
 
 Run `:FormatDocument` to format the current buffer without saving it. The formatter depends on the filetype:
 
-| Filetype | Formatter | Line ranges |
-| --- | --- | --- |
-| Markdown, JSON, JSONC, YAML | Prettier | Supported for fragments valid on their own. Markdown wraps prose at 80 columns. |
-| Shell | shfmt | Whole buffer only. |
-| Dockerfile | dockerfmt | Whole buffer only. |
-| TOML | Taplo | Whole buffer only. |
+| Filetype                    | Formatter | Line ranges                                                                     |
+| --------------------------- | --------- | ------------------------------------------------------------------------------- |
+| Markdown, JSON, JSONC, YAML | Prettier  | Supported for fragments valid on their own. Markdown wraps prose at 80 columns. |
+| Shell                       | shfmt     | Whole buffer only.                                                              |
+| Dockerfile                  | dockerfmt | Whole buffer only.                                                              |
+| TOML                        | Taplo     | Whole buffer only.                                                              |
 
 For example, `:10,20FormatDocument` formats lines 10 through 20 when the filetype supports ranges. Prettier requires Bun or Node.js and reports when the buffer is already formatted. If shfmt is missing, the plugin installs it through Go; if Taplo is missing, it installs `taplo-cli` through Cargo when Rust is available.
 

@@ -15,7 +15,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from manager import LogGuard, Module, SessionLog, command_for, discover_modules, plan_batch, run_interactive, run_planned_batch
+from manager import (
+    LogGuard,
+    Module,
+    SessionLog,
+    command_for,
+    discover_modules,
+    plan_batch,
+    run_interactive,
+    run_planned_batch,
+)
 
 
 def make_module(root: Path, name: str, *files: str) -> Path:
@@ -83,18 +92,26 @@ class DiscoveryTests(unittest.TestCase):
                 first_module, second_module = discover_modules(root)
                 self.assertTrue(first_module.recorded)
                 self.assertEqual(first_module.install_action, "upgrade")
-                self.assertEqual(command_for(root, first_module, first_module.install_action), ["bash", str(first / "upgrade.sh")])
+                self.assertEqual(
+                    command_for(root, first_module, first_module.install_action), ["bash", str(first / "upgrade.sh")]
+                )
                 self.assertFalse(second_module.recorded)
                 self.assertEqual(second_module.install_action, "install")
-                self.assertEqual(command_for(root, second_module, second_module.install_action), ["bash", str(second / "install.sh")])
+                self.assertEqual(
+                    command_for(root, second_module, second_module.install_action), ["bash", str(second / "install.sh")]
+                )
 
                 (records / "first").unlink()
                 (records / "second").touch()
                 first_module, second_module = discover_modules(root)
                 self.assertEqual(first_module.install_action, "install")
-                self.assertEqual(command_for(root, first_module, first_module.install_action), ["bash", str(first / "install.sh")])
+                self.assertEqual(
+                    command_for(root, first_module, first_module.install_action), ["bash", str(first / "install.sh")]
+                )
                 self.assertEqual(second_module.install_action, "upgrade")
-                self.assertEqual(command_for(root, second_module, second_module.install_action), ["bash", str(second / "install.sh")])
+                self.assertEqual(
+                    command_for(root, second_module, second_module.install_action), ["bash", str(second / "install.sh")]
+                )
 
     def test_rejects_nonregular_and_symlink_installation_records(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,9 +167,11 @@ class DiscoveryTests(unittest.TestCase):
                         path.symlink_to("missing", target_is_directory=True)
                     else:
                         path.touch()
-                    with patch.dict(os.environ, {"XDG_STATE_HOME": str(state_home), "HOME": tmp}):
-                        with self.assertRaisesRegex(ValueError, f"Unsafe installation state directory.*{component}"):
-                            discover_modules(root)
+                    with (
+                        patch.dict(os.environ, {"XDG_STATE_HOME": str(state_home), "HOME": tmp}),
+                        self.assertRaisesRegex(ValueError, f"Unsafe installation state directory.*{component}"),
+                    ):
+                        discover_modules(root)
 
     def test_commands_use_individual_arguments_and_choose_upgrade(self) -> None:
         with tempfile.TemporaryDirectory(prefix="module tests ") as tmp:
@@ -204,14 +223,18 @@ class BatchTests(unittest.TestCase):
             plan = plan_batch(root, [manager, first, failing, later], "install-upgrade", manager_dir)
 
             self.assertTrue(plan.handoff)
-            self.assertEqual(plan.operations, [(first, "install"), (failing, "upgrade"), (later, "install"), (manager, "upgrade")])
+            self.assertEqual(
+                plan.operations, [(first, "install"), (failing, "upgrade"), (later, "install"), (manager, "upgrade")]
+            )
             outcome = run_planned_batch(plan, lambda module, action: (f"{module.name}: {action}", module != failing))
             self.assertEqual(outcome.completed, ["first: install", "failing: upgrade"])
             self.assertEqual(outcome.unrun, [(later, "install"), (manager, "upgrade")])
             self.assertEqual(outcome.skipped, [])
 
             successful = run_planned_batch(plan, lambda module, action: (f"{module.name}: {action}", True))
-            self.assertEqual(successful.completed, ["first: install", "failing: upgrade", "later: install", "manager: upgrade"])
+            self.assertEqual(
+                successful.completed, ["first: install", "failing: upgrade", "later: install", "manager: upgrade"]
+            )
             self.assertEqual(successful.unrun, [])
 
     def test_toggle_reverses_each_shell_state_and_skips_modules_without_shell(self) -> None:
@@ -328,6 +351,7 @@ class InteractiveTests(unittest.TestCase):
                         root,
                         signal_log,
                     )
+
                     def report_signal(_signum: int, _frame: object) -> None:
                         is_restored = termios.tcgetattr(0) == before
                         os.write(1, f"TERM_RESTORED={is_restored}\n".encode())
@@ -349,7 +373,7 @@ class InteractiveTests(unittest.TestCase):
                     os.write(1, f"CANCELLED={cancelled}\n".encode())
                     os.write(1, f"\nRESULT={status} RESTORED={restored} SIGNAL={killed}\n".encode())
                     os._exit(0)
-                except BaseException:
+                except BaseException:  # noqa: BLE001 — The forked child must never continue the parent test.
                     traceback.print_exc()
                     os._exit(1)
 
@@ -440,8 +464,7 @@ class InteractiveTests(unittest.TestCase):
             result = subprocess.run(
                 [sys.executable, "-c", code],
                 cwd=Path(__file__).parent,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                capture_output=True,
                 text=True,
                 start_new_session=True,
                 timeout=5,

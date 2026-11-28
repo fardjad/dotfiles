@@ -25,14 +25,17 @@ export ZSH_DISABLE_COMPFIX="true"
 source "$(brew --prefix antidote)/share/antidote/antidote.zsh"
 antidote load
 
-# use .localrc for SUPER SECRET CRAP that you don't want in your public, 
+# use .localrc for SUPER SECRET CRAP that you don't want in your public,
 # versioned repo.
 [ -f ~/.localrc ] && . ~/.localrc
 
 # https://stackoverflow.com/a/70180134
 function sortByFilename {
   local -a ary
-  printf -v ary '%s/%s' ${${argv:t}:^argv}
+  local file
+  for file in "$@"; do
+    ary+=("${file:t}/$file")
+  done
   print -l ${${(n)ary}#*/}
 }
 
@@ -84,4 +87,3 @@ unset config_files
 # Added by LM Studio CLI (lms)
 export PATH="$PATH:/Users/far/.lmstudio/bin"
 # End of LM Studio CLI section
-

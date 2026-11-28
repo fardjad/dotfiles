@@ -1,12 +1,11 @@
 import http.client
 import importlib.util
 import json
-from pathlib import Path
 import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-
 
 spec = importlib.util.spec_from_file_location("review_docs", Path(__file__).resolve().parent.parent / "review-docs.py")
 review = importlib.util.module_from_spec(spec)
@@ -26,8 +25,9 @@ class ReviewServerTests(unittest.TestCase):
             directory.mkdir(parents=True)
         (self.site / "index.html").write_text("<html><head></head><body>Docs</body></html>")
         (self.docs / "user" / "install.md").write_text("# Install")
-        self.settings = patch.multiple(review, ROOT=root, SITE=self.site, DOCS=self.docs,
-                                       ASSETS=self.assets, NOTES=self.notes)
+        self.settings = patch.multiple(
+            review, ROOT=root, SITE=self.site, DOCS=self.docs, ASSETS=self.assets, NOTES=self.notes
+        )
         self.settings.start()
         self.addCleanup(self.settings.stop)
         self.server = None
@@ -62,8 +62,13 @@ class ReviewServerTests(unittest.TestCase):
         return response.status, response.read()
 
     def test_notes_survive_restart_and_delete(self):
-        note = {"page": "/user/install/", "quote": "Café", "section": "Install",
-                "comment": "Clarify this", "anchor": {"prefix": "before", "suffix": "after"}}
+        note = {
+            "page": "/user/install/",
+            "quote": "Café",
+            "section": "Install",
+            "comment": "Clarify this",
+            "anchor": {"prefix": "before", "suffix": "after"},
+        }
         status, body = self.request("POST", "/__review/api/notes", note)
         self.assertEqual(status, 201)
         created = json.loads(body)
@@ -78,8 +83,7 @@ class ReviewServerTests(unittest.TestCase):
         status, body = self.request("GET", "/__review/api/notes")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), [created])
-        status, body = self.request("PATCH", "/__review/api/notes/" + created["id"],
-                                    {"comment": "Updated comment"})
+        status, body = self.request("PATCH", "/__review/api/notes/" + created["id"], {"comment": "Updated comment"})
         self.assertEqual(status, 200)
         updated = {**created, "comment": "Updated comment"}
         self.assertEqual(json.loads(body), updated)
@@ -150,8 +154,7 @@ class ReviewServerTests(unittest.TestCase):
         self.assertEqual(status, 201)
         created = json.loads(body)
         self.assertNotIn("anchor", created)
-        status, body = self.request("PATCH", "/__review/api/notes/" + created["id"],
-                                    {"comment": "New"})
+        status, body = self.request("PATCH", "/__review/api/notes/" + created["id"], {"comment": "New"})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body), {**created, "comment": "New"})
 
@@ -162,8 +165,7 @@ class ReviewServerTests(unittest.TestCase):
         status, body = self.request("POST", "/__review/api/notes", note)
         self.assertEqual(status, 500)
         self.assertIn("error", json.loads(body))
-        status, _ = self.request("PATCH", "/__review/api/notes/" + "0" * 32,
-                                 {"comment": "Changed"})
+        status, _ = self.request("PATCH", "/__review/api/notes/" + "0" * 32, {"comment": "Changed"})
         self.assertEqual(status, 500)
         self.assertEqual(self.notes.read_text(encoding="utf-8"), "{broken")
 
@@ -171,8 +173,8 @@ class ReviewServerTests(unittest.TestCase):
         original = (self.site / "index.html").read_text()
         status, body = self.request("GET", "/")
         self.assertEqual(status, 200)
-        self.assertIn(b'/__review/review.js', body)
-        self.assertIn(b'/__review/review.css', body)
+        self.assertIn(b"/__review/review.js", body)
+        self.assertIn(b"/__review/review.css", body)
         self.assertEqual((self.site / "index.html").read_text(), original)
 
 

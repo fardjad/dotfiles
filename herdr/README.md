@@ -2,11 +2,11 @@
 
 The dotfiles configure three plugins for [Herdr](https://github.com/herdrdev/herdr):
 
-| Plugin | Use it to |
-| --- | --- |
-| [Annotate](https://github.com/plannotator/herdr-annotate) | Comment on terminal text, review documents and agent replies, and send feedback to an agent. |
-| [Sidebar](https://github.com/alexarthurs/herdr-sidebar) | Browse files and work with Git in a sidebar. |
-| [Navigator](https://github.com/thanhdat77/herdr-navigator) | Search for and open workspaces, agents, projects, and other destinations. |
+| Plugin                                                     | Use it to                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Annotate](https://github.com/plannotator/herdr-annotate)  | Comment on terminal text, review documents and agent replies, and send feedback to an agent. |
+| [Sidebar](https://github.com/alexarthurs/herdr-sidebar)    | Browse files and work with Git in a sidebar.                                                 |
+| [Navigator](https://github.com/thanhdat77/herdr-navigator) | Search for and open workspaces, agents, projects, and other destinations.                    |
 
 ## Shortcuts
 
@@ -16,30 +16,30 @@ These shortcuts use Herdr's default prefix, `Ctrl+B`. Press `Ctrl+B`, release it
 
 Select text in a terminal pane, then press `prefix+a` to write a comment. Press `Ctrl+S` in the comment editor to save it.
 
-| Shortcut | Action |
-| --- | --- |
-| `prefix+a` | Comment on selected text. |
-| `prefix+Shift+a` | Copy all annotations as Markdown. |
-| `prefix+Ctrl+a` | Copy all annotations as Markdown and archive them. |
-| `prefix+Ctrl+v` | Paste annotations into the focused agent's prompt without sending, then archive them. |
-| `prefix+Ctrl+s` | Send annotations to the focused agent and archive them. |
-| `prefix+m` | Open the annotation manager to review, edit, or restore annotations. |
+| Shortcut         | Action                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `prefix+a`       | Comment on selected text.                                                             |
+| `prefix+Shift+a` | Copy all annotations as Markdown.                                                     |
+| `prefix+Ctrl+a`  | Copy all annotations as Markdown and archive them.                                    |
+| `prefix+Ctrl+v`  | Paste annotations into the focused agent's prompt without sending, then archive them. |
+| `prefix+Ctrl+s`  | Send annotations to the focused agent and archive them.                               |
+| `prefix+m`       | Open the annotation manager to review, edit, or restore annotations.                  |
 
 Pasting or sending requires a recognized agent in the focused pane that is ready for input. On Linux, clipboard actions require `wl-copy`, `xclip`, or `xsel`.
 
 ### Review documents and replies
 
-| Shortcut | Action |
-| --- | --- |
-| `prefix+Ctrl+d` | Review Markdown documents in the current folder. |
-| `prefix+Alt+o` | Choose from the agent's recent replies to review. |
+| Shortcut        | Action                                            |
+| --------------- | ------------------------------------------------- |
+| `prefix+Ctrl+d` | Review Markdown documents in the current folder.  |
+| `prefix+Alt+o`  | Choose from the agent's recent replies to review. |
 | `prefix+Ctrl+o` | Review the agent's newest reply without a picker. |
 
 ### Navigate and browse
 
-| Shortcut | Action |
-| --- | --- |
-| `prefix+f` | Open or close the file Sidebar. |
+| Shortcut   | Action                                                           |
+| ---------- | ---------------------------------------------------------------- |
+| `prefix+f` | Open or close the file Sidebar.                                  |
 | `prefix+t` | Open Navigator; type to search and press Enter to open a result. |
 
 Herdr's built-in sidebar still uses `prefix+b`. Configure the file Sidebar's position and other settings in its own UI.

@@ -10,7 +10,6 @@ import stat
 import tempfile
 from pathlib import Path
 
-
 ASSIGNMENT = re.compile(r"^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)(\s*=\s*)(.*?)(\r?\n)?$")
 UNASSIGNED = re.compile(r"^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*\s*(?:#[^\r\n]*)?(?:\r?\n)?$")
 

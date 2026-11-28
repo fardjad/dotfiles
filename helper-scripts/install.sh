@@ -7,7 +7,7 @@ source "../script/bootstrap.bash"
 module_enable
 
 BASE_DIR="$HOME/.helper-scripts"
-mkdir -p "$BASE_DIR" 2>&1 > /dev/null
+mkdir -p "$BASE_DIR" > /dev/null
 
 COMMON_DIR="$BASE_DIR/common"
 MAC_DIR="$BASE_DIR/macos"

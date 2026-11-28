@@ -26,7 +26,7 @@ cat << EOF > ~/Library/LaunchAgents/com.bitwarden.SSH_AUTH_SOCK.plist
 EOF
 domain="gui/$(id -u)"
 label="com.bitwarden.SSH_AUTH_SOCK"
-if launchctl print "$domain/$label" >/dev/null 2>&1; then
+if launchctl print "$domain/$label" > /dev/null 2>&1; then
   launchctl bootout "$domain/$label"
 fi
 launchctl enable "$domain/$label"

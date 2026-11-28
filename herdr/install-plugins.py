@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Install declared Herdr plugins without replacing unrelated installations."""
+
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
+from pathlib import Path
+
 import tomllib
 
 
@@ -23,12 +25,20 @@ def unique_object(pairs):
 
 
 def read_json(path):
-    return json.loads(path.read_text(), object_pairs_hook=unique_object,
-                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+    return json.loads(
+        path.read_text(),
+        object_pairs_hook=unique_object,
+        parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)),
+    )
 
 
 def relative_path(value):
-    if not isinstance(value, str) or not value or Path(value).is_absolute() or any(p in (".", "..") for p in value.split("/")):
+    if (
+        not isinstance(value, str)
+        or not value
+        or Path(value).is_absolute()
+        or any(p in (".", "..") for p in value.split("/"))
+    ):
         raise SetupError(f"invalid relative path: {value!r}")
     return value
 
@@ -63,9 +73,8 @@ def xdg_dir(name, default):
 
 def registry_entries(registry, herdr):
     config = registry.parent
-    if config.exists() or config.is_symlink():
-        if not config.is_dir() or not os.access(config, os.R_OK | os.X_OK):
-            raise SetupError(f"cannot access Herdr config directory: {config}")
+    if (config.exists() or config.is_symlink()) and (not config.is_dir() or not os.access(config, os.R_OK | os.X_OK)):
+        raise SetupError(f"cannot access Herdr config directory: {config}")
     if registry.exists() or registry.is_symlink():
         if registry.is_symlink() or not registry.is_file():
             raise SetupError(f"cannot read plugin registry: {registry}")
@@ -76,14 +85,25 @@ def registry_entries(registry, herdr):
         raise SetupError("invalid plugin registry")
     ids = set()
     for entry in raw:
-        if not isinstance(entry, dict) or any(not isinstance(entry.get(k), str) for k in ("plugin_id", "name", "version", "manifest_path", "plugin_root")) or not isinstance(entry.get("enabled"), bool) or (entry.get("source") is not None and not isinstance(entry["source"], dict)):
+        if (
+            not isinstance(entry, dict)
+            or any(
+                not isinstance(entry.get(k), str)
+                for k in ("plugin_id", "name", "version", "manifest_path", "plugin_root")
+            )
+            or not isinstance(entry.get("enabled"), bool)
+            or (entry.get("source") is not None and not isinstance(entry["source"], dict))
+        ):
             raise SetupError("invalid plugin registry entry")
         if entry["plugin_id"] in ids:
             raise SetupError("duplicate plugin id in registry")
         ids.add(entry["plugin_id"])
     result = subprocess.run([herdr, "plugin", "list", "--json"], check=True, capture_output=True, text=True)
-    response = json.loads(result.stdout, object_pairs_hook=unique_object,
-                          parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+    response = json.loads(
+        result.stdout,
+        object_pairs_hook=unique_object,
+        parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)),
+    )
     if not isinstance(response, dict) or not isinstance(response.get("result"), dict):
         raise SetupError("invalid plugin list response")
     data = response["result"]
@@ -92,16 +112,22 @@ def registry_entries(registry, herdr):
         raise SetupError("invalid or inconsistent plugin list response")
     live_by_id = {}
     for entry in live:
-        if (not isinstance(entry, dict) or not isinstance(entry.get("plugin_id"), str)
-                or entry["plugin_id"] in live_by_id
-                or not all(isinstance(entry.get(k), str) for k in ("plugin_root", "manifest_path"))
-                or not isinstance(entry.get("enabled"), bool)
-                or (entry.get("source") is not None and not isinstance(entry["source"], dict))):
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("plugin_id"), str)
+            or entry["plugin_id"] in live_by_id
+            or not all(isinstance(entry.get(k), str) for k in ("plugin_root", "manifest_path"))
+            or not isinstance(entry.get("enabled"), bool)
+            or (entry.get("source") is not None and not isinstance(entry["source"], dict))
+        ):
             raise SetupError("invalid or duplicate plugin list entry")
         live_by_id[entry["plugin_id"]] = entry
     for entry in raw:
         other = live_by_id.get(entry["plugin_id"])
-        if other is None or any(json.dumps(entry.get(k), sort_keys=True) != json.dumps(other.get(k), sort_keys=True) for k in ("plugin_root", "manifest_path", "enabled", "source")):
+        if other is None or any(
+            json.dumps(entry.get(k), sort_keys=True) != json.dumps(other.get(k), sort_keys=True)
+            for k in ("plugin_root", "manifest_path", "enabled", "source")
+        ):
             raise SetupError("registry/list mismatch")
     return live_by_id
 
@@ -112,7 +138,14 @@ def source_subdir(plugin, entry):
     source = entry.get("source")
     parts = plugin["source"].split("/")
     target = "/".join(parts[2:])
-    if not isinstance(source, dict) or source.get("kind") != "github" or not isinstance(source.get("owner"), str) or source["owner"].lower() != parts[0].lower() or not isinstance(source.get("repo"), str) or source["repo"].lower() != parts[1].lower():
+    if (
+        not isinstance(source, dict)
+        or source.get("kind") != "github"
+        or not isinstance(source.get("owner"), str)
+        or source["owner"].lower() != parts[0].lower()
+        or not isinstance(source.get("repo"), str)
+        or source["repo"].lower() != parts[1].lower()
+    ):
         raise SetupError(f"plugin {plugin['id']} belongs to another source")
     subdir = source.get("subdir")
     if subdir is None:
@@ -133,7 +166,9 @@ def healthy(plugin, entry):
     if not entry["plugin_root"] or entry["manifest_path"] != str(manifest) or not manifest.is_file():
         return False
     warnings = entry.get("warnings", [])
-    if not isinstance(warnings, list) or any(not isinstance(w, str) or w.startswith("manifest unavailable:") for w in warnings):
+    if not isinstance(warnings, list) or any(
+        not isinstance(w, str) or w.startswith("manifest unavailable:") for w in warnings
+    ):
         return False
     try:
         with manifest.open("rb") as stream:
@@ -143,17 +178,25 @@ def healthy(plugin, entry):
         if plugin["id"] == "annotate":
             actions = parsed.get("actions", [])
             builds = parsed.get("build", [])
-            if (not isinstance(actions, list) or not any(isinstance(item, dict) and item.get("id") == "open" for item in actions)
-                    or not isinstance(builds, list) or not any(isinstance(item, dict) and item.get("command") == ["bash", "scripts/fetch-plannotator-tui.sh"] for item in builds)):
+            if (
+                not isinstance(actions, list)
+                or not any(isinstance(item, dict) and item.get("id") == "open" for item in actions)
+                or not isinstance(builds, list)
+                or not any(
+                    isinstance(item, dict) and item.get("command") == ["bash", "scripts/fetch-plannotator-tui.sh"]
+                    for item in builds
+                )
+            ):
                 return False
-            for expected, installed in (("herdr-annotate.version", "bin/herdr-annotate.version"),
-                                        ("plannotator-tui.version", "bin/plannotator-tui.version")):
+            for expected, installed in (
+                ("herdr-annotate.version", "bin/herdr-annotate.version"),
+                ("plannotator-tui.version", "bin/plannotator-tui.version"),
+            ):
                 if not (root / expected).is_file() or not (root / installed).is_file():
                     return False
                 if "".join((root / expected).read_text().split()) != "".join((root / installed).read_text().split()):
                     return False
-            checks = (("bin/herdr-annotate.exe", ["--version"], {}),
-                      ("bin/plannotator-tui.exe", ["--version"], {}))
+            checks = (("bin/herdr-annotate.exe", ["--version"], {}), ("bin/plannotator-tui.exe", ["--version"], {}))
         elif plugin["id"] == "herdr-sidebar":
             checks = (("target/release/herdr-sidebar", ["--event-kind"], {"HERDR_PLUGIN_EVENT_JSON": ""}),)
         else:
@@ -164,7 +207,15 @@ def healthy(plugin, entry):
                 return False
             env = os.environ.copy()
             env.update(extra_env)
-            subprocess.run([str(executable), *args], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=30)
+            subprocess.run(
+                [str(executable), *args],
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=30,
+            )
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
     return True

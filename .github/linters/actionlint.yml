@@ -1,0 +1,10 @@
+# GitHub offers this hosted image; the bundled actionlint predates its label.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04-arm
+
+# GitHub supports self-repository workflow references; actionlint does not yet.
+paths:
+  .github/workflows/vm-test.yml:
+    ignore:
+      - 'reusable workflow call "\$/\.github/workflows/checks\.yml" at "uses" is not following the format'

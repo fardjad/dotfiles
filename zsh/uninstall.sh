@@ -17,7 +17,10 @@ else
     grep -F -x -q -- "$candidate" /etc/shells || continue
     resolved="$(readlink -f "$candidate")" || continue
     case "$resolved" in
-      /bin/*|/usr/bin/*) system_shell="$candidate"; break ;;
+      /bin/* | /usr/bin/*)
+        system_shell="$candidate"
+        break
+        ;;
     esac
   done
   [ -n "$system_shell" ] || fail 'No usable system shell is listed in /etc/shells; Zsh was not removed'
