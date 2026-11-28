@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -e
+
+if [ "$#" -ne 2 ]; then
+  printf 'Usage: bash script/module-integration <module-name> enable|disable\n' >&2
+  exit 2
+fi
+
+name="$1"
+action="$2"
+case "$name" in
+  ''|.|..|*/*) printf 'Invalid module name: %s\n' "$name" >&2; exit 2 ;;
+esac
+case "$action" in
+  enable|disable) ;;
+  *) printf 'Invalid integration action: %s (expected enable or disable)\n' "$action" >&2; exit 2 ;;
+esac
+
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+root="$(cd -- "$script_dir/.." && pwd -P)"
+if [ -L "$root/$name" ] || [ ! -d "$root/$name" ] || [ ! -f "$root/$name/install.sh" ]; then
+  printf 'Not a top-level dotfiles module: %s\n' "$name" >&2
+  exit 2
+fi
+cd -- "$root/$name"
+source "$script_dir/bootstrap.bash"
+case "$action" in
+  enable) module_integration_enable ;;
+  disable) module_integration_disable ;;
+esac

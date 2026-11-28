@@ -10,10 +10,14 @@ trap 'rm -rf "$test_dir"' EXIT
 fixture="$test_dir/dotfiles"
 mkdir -p "$fixture/script" "$fixture/tmux/tmux.symlink/plugins/tpm" "$fixture/zsh" \
   "$test_dir/bin" "$test_dir/brew/share/antidote"
-cp "$repo_dir/script/bootstrap.bash" "$fixture/script/"
+cp "$repo_dir/script/bootstrap.bash" "$repo_dir/script/module-integration" "$fixture/script/"
 cp -R "$repo_dir/starship" "$repo_dir/pkg-config" "$fixture/"
 cp "$repo_dir/tmux/install.sh" "$repo_dir/tmux/uninstall.sh" "$repo_dir/tmux/Brewfile" \
   "$repo_dir/tmux/tmux.conf.symlink" "$fixture/tmux/"
+for module in macos macos-personal.optional macos-work.optional terminal-browser; do
+  mkdir -p "$fixture/$module"
+  cp "$repo_dir/$module/install.sh" "$fixture/$module/"
+done
 cp "$repo_dir/zsh/zshrc.symlink" "$fixture/zsh/"
 printf 'plugin data\n' > "$fixture/tmux/tmux.symlink/plugins/tpm/user-data"
 printf 'antidote() { :; }\n' > "$test_dir/brew/share/antidote/antidote.zsh"
@@ -72,6 +76,7 @@ case "${1:-}" in
     ;;
   bundle)
     [ "${2:-}" = install ] || exit 1
+    [ "${FAKE_BREW_BUNDLE_FAIL:-}" != 1 ] || exit 1
     printf 'installed\n' > "$FAKE_PACKAGES/brew-tmux"
     ;;
   list)
@@ -135,6 +140,14 @@ EOF
 for command in git curl sudo; do
   printf '#!/bin/sh\nprintf "unexpected %s invocation\\n" >&2\nexit 1\n' "$command" > "$test_dir/bin/$command"
 done
+cat > "$test_dir/bin/curl" <<'EOF'
+#!/usr/bin/env bash
+if [ "${FAKE_CURL_SCRIPT:-}" = fail ]; then
+  printf 'exit 7\n'
+else
+  exit 1
+fi
+EOF
 chmod +x "$test_dir/bin/"*
 
 export PATH="$test_dir/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -150,6 +163,189 @@ new_home() {
   export HOME XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME MISE_CONFIG_DIR FAKE_PACKAGES
   mkdir -p "$HOME" "$FAKE_PACKAGES"
 }
+
+# Upstream pipeline failures are reported without changing the caller's options.
+new_home pipeline-failures
+if FAKE_BREW_BUNDLE_FAIL=1 bash -c '
+  cd "$1/tmux"
+  source ../script/bootstrap.bash
+  set +o pipefail
+  if brew_bundle_install; then exit 1; fi
+  [[ "$(set -o | grep "^pipefail")" == *off ]]
+' bash "$fixture"; then :; else
+  printf 'brew pipeline failure or shell option was not handled\n' >&2
+  exit 1
+fi
+if bash -c 'cd "$1/tmux"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
+  printf 'failed download was reported as successful\n' >&2
+  exit 1
+fi
+if FAKE_CURL_SCRIPT=fail bash -c 'cd "$1/tmux"; source ../script/bootstrap.bash; remote_bash_install https://example.invalid/install' bash "$fixture"; then
+  printf 'failed remote script was reported as successful\n' >&2
+  exit 1
+fi
+# The marker is a historical record of a successful direct installer, not a
+# package probe. Failed attempts and shell integration toggles retain it.
+new_home lifecycle
+bash "$fixture/pkg-config/install.sh"
+installed="$XDG_STATE_HOME/dotfiles/installed-modules/pkg-config"
+[ -f "$installed" ]
+[ ! -s "$installed" ]
+bash "$fixture/script/module-integration" pkg-config disable
+[ -f "$installed" ]
+bash "$fixture/script/module-integration" pkg-config enable
+[ -f "$installed" ]
+bash "$fixture/pkg-config/uninstall.sh"
+[ ! -e "$installed" ]
+
+# Isolated modules exercise process exit, failures, nested installers, existing
+# traps and state changes without invoking a package manager.
+mkdir -p "$fixture/lifecycle" "$fixture/child"
+cat > "$fixture/lifecycle/install.sh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+if [ "${EXISTING_TRAP:-}" = 1 ]; then
+  trap ': > "$HOME/trap-ran"' EXIT
+fi
+module_enable
+( : )
+if [ "${EXPECT_MARKER:-}" != 1 ]; then [ ! -e "$installed_marker" ]; fi
+: > "$HOME/install-ran"
+if [ "${RUN_CHILD:-}" = 1 ]; then bash "$DOTFILES/child/install.sh"; fi
+if [ "${INSTALL_RACE:-}" = 1 ]; then
+  mkdir -p "$installed_dir"
+  ln -s "$HOME/user-data" "$installed_marker"
+fi
+if [ "${UNSAFE_PROGRESS:-}" = 1 ]; then
+  mkdir -p "$progress_dir"
+  ln -s "$HOME/user-data" "$progress"
+fi
+if [ "${FAIL_INSTALL:-}" = 1 ]; then exit 17; fi
+EOF
+cat > "$fixture/lifecycle/uninstall.sh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+module_disable
+: > "$HOME/uninstall-ran"
+if [ "${FAIL_UNINSTALL:-}" = 1 ]; then exit 23; fi
+EOF
+cat > "$fixture/child/install.sh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+source ../script/bootstrap.bash
+module_enable
+EOF
+new_home lifecycle-failures
+installed="$XDG_STATE_HOME/dotfiles/installed-modules/lifecycle"
+if RUN_CHILD=1 FAIL_INSTALL=1 bash "$fixture/lifecycle/install.sh"; then
+  exit 1
+else
+  [ "$?" -eq 17 ]
+fi
+[ ! -e "$installed" ]
+[ -f "$XDG_STATE_HOME/dotfiles/installed-modules/child" ]
+bash "$fixture/lifecycle/install.sh"
+[ -f "$installed" ]
+mkdir -p "$XDG_STATE_HOME/dotfiles/uninstall-progress"
+printf 'completed removal\n' > "$XDG_STATE_HOME/dotfiles/uninstall-progress/lifecycle"
+if EXPECT_MARKER=1 FAIL_INSTALL=1 bash "$fixture/lifecycle/install.sh"; then
+  exit 1
+else
+  [ "$?" -eq 17 ]
+fi
+[ -f "$installed" ]
+[ "$(cat "$XDG_STATE_HOME/dotfiles/uninstall-progress/lifecycle")" = 'completed removal' ]
+if FAIL_UNINSTALL=1 bash "$fixture/lifecycle/uninstall.sh"; then
+  exit 1
+else
+  [ "$?" -eq 23 ]
+fi
+[ -f "$installed" ]
+bash "$fixture/lifecycle/uninstall.sh"
+[ ! -e "$installed" ]
+if EXISTING_TRAP=1 bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+[ -f "$HOME/trap-ran" ]
+[ ! -e "$installed" ]
+
+# Unsupported platforms and unmanaged mise configurations are skips, not new
+# installation records; a previous historical record is not revoked either.
+new_home lifecycle-platform
+for module in macos macos-personal.optional macos-work.optional terminal-browser; do
+  installed="$XDG_STATE_HOME/dotfiles/installed-modules/$module"
+  bash -c 'OSTYPE=linux-gnu; source "$1"' "$fixture/$module/install.sh" "$fixture/$module/install.sh"
+  [ ! -e "$installed" ]
+  mkdir -p "$(dirname "$installed")"
+  : > "$installed"
+  bash -c 'OSTYPE=linux-gnu; source "$1"' "$fixture/$module/install.sh" "$fixture/$module/install.sh"
+  [ -f "$installed" ]
+done
+new_home lifecycle-unmanaged-mise
+mkdir -p "$MISE_CONFIG_DIR/conf.d"
+printf 'user config\n' > "$MISE_CONFIG_DIR/conf.d/starship.toml"
+installed="$XDG_STATE_HOME/dotfiles/installed-modules/starship"
+bash "$fixture/starship/install.sh"
+[ ! -e "$installed" ]
+[ ! -e "$FAKE_PACKAGES/mise-starship" ]
+mkdir -p "$(dirname "$installed")"
+: > "$installed"
+mkdir -p "$XDG_STATE_HOME/dotfiles/uninstall-progress"
+printf 'retained progress\n' > "$XDG_STATE_HOME/dotfiles/uninstall-progress/starship"
+bash "$fixture/starship/install.sh"
+[ -f "$installed" ]
+[ "$(cat "$MISE_CONFIG_DIR/conf.d/starship.toml")" = 'user config' ]
+[ "$(cat "$XDG_STATE_HOME/dotfiles/uninstall-progress/starship")" = 'retained progress' ]
+
+# Refuse unsafe files and directories before installer/uninstaller side effects,
+# and detect a symlink introduced after the initial validation at exit.
+for kind in file symlink dangling directory; do
+  new_home "lifecycle-unsafe-$kind"
+  installed="$XDG_STATE_HOME/dotfiles/installed-modules/lifecycle"
+  mkdir -p "$(dirname "$installed")"
+  printf 'user data\n' > "$HOME/user-data"
+  case "$kind" in
+    file) printf 'user data\n' > "$installed" ;;
+    symlink) ln -s "$HOME/user-data" "$installed" ;;
+    dangling) ln -s "$HOME/missing" "$installed" ;;
+    directory) mkdir "$installed" ;;
+  esac
+  if bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+  if bash "$fixture/lifecycle/uninstall.sh"; then exit 1; fi
+  [ ! -e "$HOME/install-ran" ] && [ ! -e "$HOME/uninstall-ran" ]
+  [ "$(cat "$HOME/user-data")" = 'user data' ]
+  case "$kind" in
+    file) [ "$(cat "$installed")" = 'user data' ] ;;
+    symlink|dangling) [ -L "$installed" ] ;;
+    directory) [ -d "$installed" ] ;;
+  esac
+done
+new_home lifecycle-unsafe-directory
+mkdir -p "$XDG_STATE_HOME/dotfiles" "$HOME/user-dir"
+ln -s "$HOME/user-dir" "$XDG_STATE_HOME/dotfiles/installed-modules"
+if bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+if bash "$fixture/lifecycle/uninstall.sh"; then exit 1; fi
+[ ! -e "$HOME/install-ran" ] && [ ! -e "$HOME/uninstall-ran" ]
+[ ! -e "$HOME/user-dir/lifecycle" ]
+new_home lifecycle-race
+printf 'user data\n' > "$HOME/user-data"
+if INSTALL_RACE=1 bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+[ -L "$XDG_STATE_HOME/dotfiles/installed-modules/lifecycle" ]
+[ "$(cat "$HOME/user-data")" = 'user data' ]
+new_home lifecycle-cleanup-failure
+printf 'user data\n' > "$HOME/user-data"
+installed="$XDG_STATE_HOME/dotfiles/installed-modules/lifecycle"
+if UNSAFE_PROGRESS=1 bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+[ ! -e "$installed" ]
+[ "$(cat "$HOME/user-data")" = 'user data' ]
+rm "$XDG_STATE_HOME/dotfiles/uninstall-progress/lifecycle"
+bash "$fixture/lifecycle/install.sh"
+if EXPECT_MARKER=1 UNSAFE_PROGRESS=1 bash "$fixture/lifecycle/install.sh"; then exit 1; fi
+[ -f "$installed" ]
+[ "$(cat "$HOME/user-data")" = 'user data' ]
 
 # A mise install owns its configuration link and tool, not an edited backup or
 # unrelated data. A second uninstall is a successful no-op.
@@ -180,6 +376,7 @@ bash "$fixture/starship/uninstall.sh"
 # The installer enables a previously uninstalled module again.
 bash "$fixture/starship/install.sh"
 [ ! -e "$XDG_STATE_HOME/dotfiles/disabled-modules/starship" ]
+[ ! -e "$XDG_STATE_HOME/dotfiles/uninstall-progress/starship" ]
 [ -f "$FAKE_PACKAGES/mise-starship" ]
 
 # Unmanaged destination files, live symlinks, and dangling symlinks survive.
@@ -250,6 +447,7 @@ FAKE_MISE_UNAVAILABLE=1 bash "$fixture/starship/uninstall.sh"
 # version when a failed second tool is retried.
 new_home mise-partial
 mkdir -p "$fixture/partial" "$MISE_CONFIG_DIR/conf.d"
+printf '#!/usr/bin/env bash\n' > "$fixture/partial/install.sh"
 cat > "$fixture/partial/mise.toml" <<'EOF'
 [tools]
 "github:starship/starship" = "latest"
@@ -275,6 +473,15 @@ fi
 [ -f "$FAKE_PACKAGES/mise-starship-older" ]
 [ -f "$FAKE_PACKAGES/mise-second" ]
 [ -L "$MISE_CONFIG_DIR/conf.d/partial.toml" ]
+# Simulate a marker from the old format, then toggle integration without losing
+# the successful removal record needed to protect the older version on retry.
+cat "$XDG_STATE_HOME/dotfiles/uninstall-progress/partial" > "$XDG_STATE_HOME/dotfiles/disabled-modules/partial"
+rm "$XDG_STATE_HOME/dotfiles/uninstall-progress/partial"
+bash "$fixture/script/module-integration" partial disable
+grep -F -x 'mise github:starship/starship' "$XDG_STATE_HOME/dotfiles/disabled-modules/partial" > /dev/null
+bash "$fixture/script/module-integration" partial enable
+bash "$fixture/script/module-integration" partial disable
+bash "$fixture/script/module-integration" partial enable
 bash "$fixture/partial/uninstall.sh"
 [ -f "$FAKE_PACKAGES/mise-starship-older" ]
 [ ! -e "$FAKE_PACKAGES/mise-second" ]
@@ -319,6 +526,7 @@ bash "$fixture/tmux/uninstall.sh"
 new_home brew-shared-modules
 for module in shared-first shared-last; do
   mkdir -p "$fixture/$module"
+  printf '#!/usr/bin/env bash\n' > "$fixture/$module/install.sh"
   printf 'brew "shared-test"\n' > "$fixture/$module/Brewfile"
   cat > "$fixture/$module/uninstall.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -331,10 +539,16 @@ EOF
 done
 printf 'latest\n' > "$FAKE_PACKAGES/brew-shared-test"
 printf 'older\n' > "$FAKE_PACKAGES/brew-shared-test-older"
+bash "$fixture/script/module-integration" shared-last disable
 bash "$fixture/shared-first/uninstall.sh"
 [ -f "$FAKE_PACKAGES/brew-shared-test" ]
 [ -f "$FAKE_PACKAGES/brew-shared-test-older" ]
 bash "$fixture/shared-first/uninstall.sh"
+# A released shared item stays released even if its module is enabled later.
+cat "$XDG_STATE_HOME/dotfiles/uninstall-progress/shared-first" > "$XDG_STATE_HOME/dotfiles/disabled-modules/shared-first"
+rm "$XDG_STATE_HOME/dotfiles/uninstall-progress/shared-first"
+bash "$fixture/script/module-integration" shared-first enable
+bash "$fixture/script/module-integration" shared-last enable
 [ -f "$FAKE_PACKAGES/brew-shared-test" ]
 bash "$fixture/shared-last/uninstall.sh"
 [ ! -e "$FAKE_PACKAGES/brew-shared-test" ]
@@ -361,12 +575,39 @@ shell_probe() {
     "$zsh_bin" -ic 'print -r -- "${DOTFILES_MODULE_PROBE:-disabled}"' </dev/null
 }
 [ "$(shell_probe)" = loaded ]
+bash "$fixture/script/module-integration" pkg-config disable
+[ "$(shell_probe)" = disabled ]
+bash "$fixture/script/module-integration" pkg-config enable
+[ "$(shell_probe)" = loaded ]
 bash "$fixture/pkg-config/uninstall.sh"
 [ -f "$XDG_STATE_HOME/dotfiles/disabled-modules/pkg-config" ]
 [ "$(shell_probe)" = disabled ]
 bash "$fixture/pkg-config/install.sh"
 [ ! -e "$XDG_STATE_HOME/dotfiles/disabled-modules/pkg-config" ]
 [ "$(shell_probe)" = loaded ]
+
+# Unsafe markers and non-module paths are rejected without changing user data.
+printf 'user data\n' > "$HOME/user-data"
+ln -s "$HOME/user-data" "$XDG_STATE_HOME/dotfiles/disabled-modules/pkg-config"
+if bash "$fixture/script/module-integration" pkg-config enable; then exit 1; fi
+if bash "$fixture/script/module-integration" pkg-config disable; then exit 1; fi
+[ "$(cat "$HOME/user-data")" = 'user data' ]
+[ -L "$XDG_STATE_HOME/dotfiles/disabled-modules/pkg-config" ]
+rm "$XDG_STATE_HOME/dotfiles/disabled-modules/pkg-config"
+ln -s "$HOME/user-data" "$XDG_STATE_HOME/dotfiles/uninstall-progress/pkg-config"
+if bash "$fixture/script/module-integration" pkg-config enable; then exit 1; fi
+if bash "$fixture/script/module-integration" pkg-config disable; then exit 1; fi
+[ "$(cat "$HOME/user-data")" = 'user data' ]
+rm "$XDG_STATE_HOME/dotfiles/uninstall-progress/pkg-config"
+mkdir -p "$fixture/shell space.optional"
+printf '#!/usr/bin/env bash\n' > "$fixture/shell space.optional/install.sh"
+bash "$fixture/script/module-integration" 'shell space.optional' disable
+bash "$fixture/script/module-integration" 'shell space.optional' enable
+ln -s "$fixture/pkg-config" "$fixture/linked-module"
+if bash "$fixture/script/module-integration" linked-module disable; then exit 1; fi
+rm "$fixture/linked-module"
+if bash "$fixture/script/module-integration" ../pkg-config disable; then exit 1; fi
+if bash "$fixture/script/module-integration" script disable; then exit 1; fi
 
 # Empty or relative XDG_STATE_HOME follows the XDG fallback under HOME.
 XDG_STATE_HOME=relative
@@ -376,14 +617,17 @@ bash "$fixture/pkg-config/uninstall.sh"
 [ "$(shell_probe)" = disabled ]
 bash "$fixture/pkg-config/install.sh"
 [ ! -e "$HOME/.local/state/dotfiles/disabled-modules/pkg-config" ]
+[ -f "$HOME/.local/state/dotfiles/installed-modules/pkg-config" ]
 [ "$(shell_probe)" = loaded ]
 XDG_STATE_HOME=''
 export XDG_STATE_HOME
 bash "$fixture/pkg-config/uninstall.sh"
+[ ! -e "$HOME/.local/state/dotfiles/installed-modules/pkg-config" ]
 [ -f "$HOME/.local/state/dotfiles/disabled-modules/pkg-config" ]
 [ "$(shell_probe)" = disabled ]
 bash "$fixture/pkg-config/install.sh"
 [ ! -e "$HOME/.local/state/dotfiles/disabled-modules/pkg-config" ]
+[ -f "$HOME/.local/state/dotfiles/installed-modules/pkg-config" ]
 [ "$(shell_probe)" = loaded ]
 
 printf 'Module uninstall regression tests passed\n'

@@ -6,14 +6,155 @@ export NONINTERACTIVE=1
 export HOMEBREW_BUNDLE_NO_LOCK=1
 export MODULE_DIR="$(pwd -P)"
 
-module_enable() {
-  local state_home="${XDG_STATE_HOME:-}"
-  case "$state_home" in
-    /*) ;;
+module_state_paths() {
+  local state_home
+  module_name="${MODULE_DIR##*/}"
+  if [ "$(dirname "$MODULE_DIR")" != "$DOTFILES" ]; then
+    printf 'Not a top-level dotfiles module: %s\n' "$MODULE_DIR" >&2
+    return 2
+  fi
+  case "${XDG_STATE_HOME:-}" in
+    /*) state_home="$XDG_STATE_HOME" ;;
     *) state_home="$HOME/.local/state" ;;
   esac
-  local marker="$state_home/dotfiles/disabled-modules/${MODULE_DIR##*/}"
-  rm -f -- "$marker"
+  marker_dir="$state_home/dotfiles/disabled-modules"
+  marker="$marker_dir/$module_name"
+  progress_dir="$state_home/dotfiles/uninstall-progress"
+  progress="$progress_dir/$module_name"
+  installed_dir="$state_home/dotfiles/installed-modules"
+  installed_marker="$installed_dir/$module_name"
+  local directory
+  for directory in "$state_home" "$state_home/dotfiles" "$marker_dir" "$progress_dir"; do
+    if [ -L "$directory" ] || { [ -e "$directory" ] && [ ! -d "$directory" ]; }; then
+      printf 'Refusing unsafe module state directory: %s\n' "$directory" >&2
+      return 1
+    fi
+  done
+}
+
+safe_module_state_file() {
+  if [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }; then
+    printf 'Refusing unsafe module state file: %s\n' "$1" >&2
+    return 1
+  fi
+  if [ -f "$1" ] && [ ! -r "$1" ]; then
+    printf 'Cannot read module state file: %s\n' "$1" >&2
+    return 1
+  fi
+}
+
+# Older releases stored uninstall progress in the disabled marker. Keep the
+# marker intact, merging its records before it can be removed by a shell toggle.
+module_migrate_progress() {
+  local line
+  safe_module_state_file "$marker" && safe_module_state_file "$progress" || return 1
+  [ -s "$marker" ] || return 0
+  mkdir -p "$progress_dir" || return 1
+  if [ ! -f "$progress" ]; then
+    (set -C; : > "$progress") || return 1
+  fi
+  while IFS= read -r line || [ -n "$line" ]; do
+    if ! grep -F -x -- "$line" "$progress" > /dev/null; then
+      printf '%s\n' "$line" >> "$progress" || return 1
+    fi
+  done < "$marker"
+}
+
+module_integration_enable() {
+  module_state_paths || return
+  module_migrate_progress || return
+  rm -f -- "$marker" || return
+  printf 'Enabled shell integration for %s.\n' "$module_name"
+}
+
+module_integration_disable() {
+  module_state_paths || return
+  module_migrate_progress || return
+  mkdir -p "$marker_dir" || return 1
+  if [ ! -f "$marker" ]; then
+    (set -C; : > "$marker") || {
+      printf 'Could not create disabled-module marker: %s\n' "$marker" >&2
+      return 1
+    }
+  fi
+  printf 'Disabled shell integration for %s.\n' "$module_name"
+}
+
+# Installation records are empty regular files. Never replace an existing file
+# with contents or follow a link, even when a previous operation failed.
+safe_installed_module_state() {
+  if [ -L "$installed_dir" ] || { [ -e "$installed_dir" ] && [ ! -d "$installed_dir" ]; }; then
+    printf 'Refusing unsafe installed-module state directory: %s\n' "$installed_dir" >&2
+    return 1
+  fi
+  safe_module_state_file "$installed_marker" || return 1
+  if [ -s "$installed_marker" ]; then
+    printf 'Refusing unmanaged installed-module state file: %s\n' "$installed_marker" >&2
+    return 1
+  fi
+}
+
+# Module installers and uninstallers reserve EXIT for lifecycle recording.
+# Reject an existing trap instead of silently replacing the caller's cleanup.
+# Other shell-integration operations do not participate in this lifecycle.
+module_lifecycle_prepare() {
+  module_state_paths || return
+  safe_module_state_file "$marker" && safe_module_state_file "$progress" &&
+    safe_installed_module_state || return 1
+  if [ -n "$(trap -p EXIT)" ]; then
+    printf 'Cannot track module lifecycle: an EXIT trap is already installed.\n' >&2
+    return 1
+  fi
+}
+
+module_lifecycle_start() {
+  module_lifecycle_action="$1"
+  module_lifecycle_skip=0
+  module_lifecycle_subshell="$BASH_SUBSHELL"
+  trap 'module_lifecycle_exit "$?"' EXIT
+}
+
+module_lifecycle_exit() {
+  local status="$1"
+  # A nested subshell must not commit the parent installer's lifecycle.
+  [ "$BASH_SUBSHELL" = "$module_lifecycle_subshell" ] || return "$status"
+  trap - EXIT
+  if [ "$status" -eq 0 ] && [ "$module_lifecycle_skip" -eq 0 ]; then
+    if ! module_state_paths || ! safe_installed_module_state; then
+      printf 'Could not update installed-module record.\n' >&2
+      exit 1
+    fi
+    if [ "$module_lifecycle_action" = install ]; then
+      if ! mkdir -p "$installed_dir" || ! safe_installed_module_state; then
+        printf 'Could not prepare installed-module record: %s\n' "$installed_marker" >&2
+        exit 1
+      fi
+      if ! safe_module_state_file "$marker" || ! safe_module_state_file "$progress" ||
+        ! rm -f -- "$marker" "$progress"; then
+        printf 'Could not finish module install state for %s.\n' "$module_name" >&2
+        exit 1
+      fi
+      # Publish the success record only after all other state cleanup succeeds.
+      if ! safe_installed_module_state; then
+        printf 'Could not update installed-module record: %s\n' "$installed_marker" >&2
+        exit 1
+      fi
+      if [ ! -f "$installed_marker" ] && ! (set -C; : > "$installed_marker"); then
+        printf 'Could not create installed-module record: %s\n' "$installed_marker" >&2
+        exit 1
+      fi
+    elif ! rm -f -- "$installed_marker"; then
+      printf 'Could not remove installed-module record: %s\n' "$installed_marker" >&2
+      exit 1
+    fi
+  fi
+  exit "$status"
+}
+
+# A real install starts a new ownership lifecycle, unlike a shell toggle.
+module_enable() {
+  module_lifecycle_prepare || return
+  module_lifecycle_start install
 }
 
 info() {
@@ -43,9 +184,11 @@ brew_bundle_install() {
     fail 'brew must be installed'
   fi
 
-  brew bundle install -q "$@" \
-    | sed '/^Homebrew Bundle complete.*/d' \
-    | sed 's/^/  [brew] /'
+  (set -o pipefail
+    brew bundle install -q "$@" \
+      | sed '/^Homebrew Bundle complete.*/d' \
+      | sed 's/^/  [brew] /'
+  )
 }
 
 mise_install_module() {
@@ -69,6 +212,8 @@ mise_install_module() {
       info "mise config already linked: $config_link"
     else
       user "leaving unmanaged mise config unchanged: $config_link"
+      # The module's tools were not installed; retain any previous record.
+      module_lifecycle_skip=1
       return 0
     fi
   else
@@ -148,46 +293,25 @@ remote_bash_install() {
 
   # CI=true and SHELL=/bin/false are set to discourage installer scripts to
   # mess with shell config files
-  curl -LsSf "$url" \
-    | SHELL=/bin/false CI=true bash -s -- "$@"
-
-  if [ $? -ne 0 ]; then
+  if ! (set -o pipefail; curl -LsSf "$url" | SHELL=/bin/false CI=true bash -s -- "$@"); then
     fail "Error: Failed to execute the script from $url"
   fi
 }
 
 module_disable() {
-  local state_home
-  module_name="${MODULE_DIR##*/}"
-  if [ "$(dirname "$MODULE_DIR")" != "$DOTFILES" ]; then
-    printf 'Not a top-level dotfiles module: %s\n' "$MODULE_DIR" >&2
-    return 2
+  module_lifecycle_prepare || return
+  module_integration_disable || return
+  mkdir -p "$progress_dir" || return 1
+  if [ ! -f "$progress" ]; then
+    (set -C; : > "$progress") || return 1
   fi
-
-  case "${XDG_STATE_HOME:-}" in
-    /*) state_home="$XDG_STATE_HOME" ;;
-    *) state_home="$HOME/.local/state" ;;
-  esac
-  marker_dir="$state_home/dotfiles/disabled-modules"
-  marker="$marker_dir/$module_name"
-  mkdir -p "$marker_dir" || return 1
-  if [ -L "$marker" ] || { [ -e "$marker" ] && [ ! -f "$marker" ]; }; then
-    printf 'Refusing unsafe disabled-module marker: %s\n' "$marker" >&2
-    return 1
-  fi
-  if [ ! -f "$marker" ]; then
-    if ! (set -C; : > "$marker"); then
-      printf 'Could not create disabled-module marker: %s\n' "$marker" >&2
-      return 1
-    fi
-  fi
-  printf 'Disabled shell integration for %s.\n' "$module_name"
 
   # Save the real config path before uninstall_mise isolates the mise environment.
   mise_config_dir="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
   if [ -f "$MODULE_DIR/mise.toml" ] || [ -f "$MODULE_DIR/Brewfile" ]; then
     printf 'Warning: declared packages may have existed before these dotfiles; installation ownership was not tracked.\n' >&2
   fi
+  module_lifecycle_start uninstall
 }
 
 # Check the literal absolute target first, including dangling links whose parents
@@ -258,25 +382,28 @@ mise_declared_tools() {
   ' "$1"
 }
 
-# Progress is scoped to the disabled marker; module_enable removes it on reinstall.
+# Retry progress is independent of whether shell integration is enabled.
 uninstall_done() {
-  grep -F -x -- "$1" "$marker" > /dev/null
+  grep -F -x -- "$1" "$progress" > /dev/null
 }
 
 record_uninstall_done() {
   if ! uninstall_done "$1"; then
-    printf '%s\n' "$1" >> "$marker" || {
-      printf 'Could not record uninstall progress in %s.\n' "$marker" >&2
+    printf '%s\n' "$1" >> "$progress" || {
+      printf 'Could not record uninstall progress in %s.\n' "$progress" >&2
       return 1
     }
   fi
 }
 
-# A module may still need an item until its disabled marker records that item.
+# A manually disabled module still owns its packages; only recorded progress
+# releases ownership. Also recognize markers written before state was split.
 other_module_needs_item() {
-  local other_marker="$marker_dir/$1"
-  if [ -f "$other_marker" ] && [ ! -L "$other_marker" ] &&
-    grep -F -x -- "$2" "$other_marker" > /dev/null; then
+  local other_marker="$marker_dir/$1" other_progress="$progress_dir/$1"
+  if { [ -f "$other_progress" ] && [ ! -L "$other_progress" ] &&
+       grep -F -x -- "$2" "$other_progress" > /dev/null; } ||
+     { [ -f "$other_marker" ] && [ ! -L "$other_marker" ] &&
+       grep -F -x -- "$2" "$other_marker" > /dev/null; }; then
     return 1
   fi
   return 0

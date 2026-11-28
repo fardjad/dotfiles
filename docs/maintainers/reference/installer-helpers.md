@@ -29,7 +29,11 @@ Messages are `printf` format strings; untrusted text or unescaped `%` characters
 
 ## module_enable
 
-`module_enable` removes the current module's disabled marker under `$XDG_STATE_HOME/dotfiles/disabled-modules/`. An empty or relative `XDG_STATE_HOME` uses `$HOME/.local/state` instead. Installers call it to re-enable shell integration after an uninstall.
+`module_enable` registers an `EXIT` trap for the current module. After a successful install, it records the run under `$XDG_STATE_HOME/dotfiles/installed-modules/`, removes the disabled marker, and resets uninstall progress. Failed installs retain their previous state. An empty or relative `XDG_STATE_HOME` uses `$HOME/.local/state` instead. A record describes a successful installer run, not the current state of its packages.
+
+The lifecycle helpers reserve `EXIT`; an existing `EXIT` trap is rejected. Do not replace their trap later in an installer or uninstaller. When an unmanaged mise config causes tool installation to be skipped, the install record and shell-integration state are left unchanged.
+
+Use `bash script/module-integration MODULE enable` or `disable` to change shell integration without installing or uninstalling packages. These toggles preserve uninstall progress; changes apply to new Zsh sessions. Existing progress in disabled markers is migrated before toggling.
 
 ## Uninstall helpers
 
@@ -37,12 +41,12 @@ Source `script/bootstrap.bash` in a module's uninstaller. Each module selects an
 
 | Helper | Behavior |
 | --- | --- |
-| `module_disable` | Disables shell integration and initializes retry state for the current module. |
+| `module_disable` | Disables shell integration, initializes retry state, and registers an `EXIT` trap that removes the installation record after a successful uninstall. |
 | `unlink_managed source destination` | Removes the destination only if it is a symlink to the specified module source; preserves unmanaged files and backups. |
 | `uninstall_mise` | Removes the module's selected installed mise versions and managed config link when ownership can be established. |
 | `uninstall_brew` | Removes packages declared in the module's Brewfile, subject to dependency and login-shell safety checks. |
 
-Package removals record progress so a retry does not remove another version of an already processed tool. Cask uninstallers can modify application data or system integration.
+Package removals record progress separately from shell integration state so a retry does not remove another version of an already processed tool. Cask uninstallers can modify application data or system integration.
 
 ## brew_bundle_install
 
@@ -51,7 +55,7 @@ Package removals record progress so a retry does not remove another version of a
 | Signature | `brew_bundle_install [args...]` |
 | Input | Homebrew and a `Brewfile` in the current directory by default. |
 | Action | Runs `brew bundle install -q` with the supplied arguments and filters its output. |
-| Failure | Calls `fail` if Homebrew is unavailable. The helper does not enable `pipefail`, so the output pipeline can mask an upstream failure. |
+| Failure | Calls `fail` if Homebrew is unavailable. A failing `brew bundle install` or output filter fails the helper. |
 
 ## mise_install_module
 
@@ -84,4 +88,4 @@ The helper does not rotate backups. An existing backup is subject to `mv` behavi
 | Signature | `remote_bash_install URL [args...]` |
 | Input | A script URL and curl; additional arguments are forwarded to the script. |
 | Action | Pipes the download to Bash with `CI=true` and `SHELL=/bin/false`. These settings discourage profile changes but do not make untrusted scripts safe. |
-| Failure | Missing URL returns failure; missing curl calls `fail`. The helper does not enable `pipefail`, so a failed download can be masked. With `set -e`, a failing pipeline can exit before the final error message. |
+| Failure | Missing URL returns failure; missing curl calls `fail`. A failed download or script fails the helper. |
