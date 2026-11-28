@@ -75,7 +75,6 @@ Use the actions that apply to the modules and features you want.
 ### After setup
 
 - Check the setup output for errors and restart your terminal. If setup reports a Homebrew problem, run `brew doctor` and review its advice.
-- For the [Zsh configuration](../reference/modules/zsh.md), install eza or GNU `ls` so the `ls` command works.
 - For [LazyVim](../reference/modules/lazyvim.md), make Python available before starting Neovim. A Nerd Font and the `gdu` disk-usage tool are optional.
 
 ### When needed

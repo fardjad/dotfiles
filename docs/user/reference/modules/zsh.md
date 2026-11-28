@@ -2,9 +2,9 @@
 
 [Zsh](https://www.zsh.org/) is a command-line shell with interactive features and scripting support. [Antidote](https://github.com/mattmc3/antidote) manages Zsh plugins.
 
-This module provides Zsh and Antidote, sets up the Zsh configuration, and makes Homebrew Zsh the user's login shell when needed. It adds Homebrew Zsh to `/etc/shells`.
+This module provides Zsh and Antidote, installs [eza](eza.md) and its shared Rust dependency, and sets up the Zsh configuration. It makes Homebrew Zsh the user's login shell when needed and adds it to `/etc/shells`.
 
-For `ls` to work with this configuration, install [eza](eza.md) or GNU ls and make it available on `PATH`. To install the eza module, run `~/.dotfiles/eza/install.sh`.
+When Homebrew Zsh is the current login shell, uninstalling changes it to `/bin/zsh` or, if unavailable, `/bin/bash`. The system shell must be executable and listed in `/etc/shells`. Changing it may require authentication. If the shell cannot be changed or verified, the uninstaller stops before removing Zsh; resolve the error and retry. Other login shells are left unchanged.
 
 The configuration loads top-level module `*.zsh` files, excluding `node_modules`, `script`, paths containing `.disable`, and modules disabled by their uninstallers. This includes configuration-only modules.
 

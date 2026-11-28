@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
 module_enable
 
+bash "$DOTFILES/eza/install.sh"
+
 brew_bundle_install
 
 ZSH_PATH="$(brew --prefix)/bin/zsh"
@@ -31,13 +33,3 @@ fi
 link_file "./fsh.symlink" "$HOME/.fsh"
 link_file "./zsh_plugins.txt.symlink" "$HOME/.zsh_plugins.txt"
 link_file "./zshrc.symlink" "$HOME/.zshrc"
-
-if ! check_command eza && ! check_command gls && ! ls --version 2> /dev/null | grep -q 'GNU coreutils'; then
-  mise_eza=''
-  if check_command mise; then
-    mise_eza="$(mise -C "$HOME" which eza --tool cargo:eza 2> /dev/null)" || mise_eza=''
-  fi
-  if [ ! -x "$mise_eza" ]; then
-    user "install eza or GNU ls for the ls command to work"
-  fi
-fi

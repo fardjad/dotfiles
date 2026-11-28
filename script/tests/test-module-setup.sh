@@ -141,10 +141,16 @@ printf 'user-managed\n' > "$home/mise/conf.d/k8s.toml"
 HOME="$home" MISE_CONFIG_DIR="$home/mise" bash "$repo_dir/k8s/install.sh"
 [ "$(cat "$home/mise/conf.d/k8s.toml")" = 'user-managed' ]
 
-# Exercise recommendations with a controlled PATH and without changing the login shell.
+# Exercise installers with a controlled PATH and without changing the login shell.
 bin="$test_dir/action-bin"
-mkdir -p "$bin" "$test_dir/action-home"
-for tool in dirname mkdir rm ln readlink sed cut awk basename whoami; do
+zsh_fixture="$test_dir/zsh-fixture"
+mkdir -p "$bin" "$test_dir/action-home" "$zsh_fixture/script"
+cp "$repo_dir/script/bootstrap.bash" "$zsh_fixture/script/"
+cp -R "$repo_dir/eza" "$repo_dir/rust" "$zsh_fixture/"
+mkdir -p "$zsh_fixture/zsh"
+cp "$repo_dir/zsh/install.sh" "$repo_dir/zsh/Brewfile" "$repo_dir/zsh/zshrc.symlink" "$repo_dir/zsh/zsh_plugins.txt.symlink" "$zsh_fixture/zsh/"
+cp -R "$repo_dir/zsh/fsh.symlink" "$zsh_fixture/zsh/"
+for tool in bash chmod dirname mkdir rm ln readlink sed cut awk basename whoami; do
   ln -s "$(command -v "$tool")" "$bin/$tool"
 done
 cat > "$bin/grep" <<'EOF'
@@ -160,23 +166,23 @@ cat > "$bin/getent" <<'EOF'
 #!/bin/sh
 printf 'user:x:1:1::/:%s/bin/zsh\n' "$TEST_BREW_PREFIX"
 EOF
-cat > "$bin/ls" <<'EOF'
-#!/bin/sh
-if [ "${TEST_GNU_LS:-0}" = 1 ]; then printf 'ls (GNU coreutils) 1\n'; else exit 1; fi
-EOF
 cat > "$bin/mise" <<'EOF'
 #!/bin/sh
-if [ "$1" = -C ]; then
-  [ -n "${TEST_MISE_EZA:-}" ] || exit 1
-  printf '%s\n' "$TEST_MISE_EZA"
+if [ "$*" = '--yes install cargo:eza' ]; then
+  [ "${TEST_EZA_FAIL:-0}" != 1 ] || exit 1
+  mkdir -p "$HOME/.local/share/mise/shims"
+  printf '#!/bin/sh\nprintf "eza installed\\n"\n' > "$HOME/.local/share/mise/shims/eza"
+  chmod +x "$HOME/.local/share/mise/shims/eza"
 fi
 EOF
-chmod +x "$bin/grep" "$bin/brew" "$bin/getent" "$bin/ls" "$bin/mise"
+chmod +x "$bin/grep" "$bin/brew" "$bin/getent" "$bin/mise"
 
 run_installer() {
+  local root="$repo_dir"
+  [ "$1" != zsh ] || root="$zsh_fixture"
   HOME="$test_dir/action-home" XDG_STATE_HOME="$test_dir/action-state" \
     XDG_CONFIG_HOME="$test_dir/action-config" PATH="$bin" TEST_BREW_PREFIX="$test_dir/brew" \
-    /bin/bash -c 'OSTYPE="${TEST_OSTYPE:-linux-gnu}"; source "$0"' "$repo_dir/$1/install.sh"
+    /bin/bash -c 'OSTYPE="${TEST_OSTYPE:-linux-gnu}"; source "$0"' "$root/$1/install.sh"
 }
 assert_contains() {
   case "$1" in *"$2"*) ;; *) printf 'Expected message: %s\n' "$2" >&2; exit 1 ;; esac
@@ -185,28 +191,17 @@ assert_omits() {
   case "$1" in *"$2"*) printf 'Unexpected message: %s\n' "$2" >&2; exit 1 ;; esac
 }
 
-ls_warning='install eza or GNU ls'
+# Zsh setup provides the listing tool even when the incoming PATH has none.
 output="$(run_installer zsh)"
-assert_contains "$output" "$ls_warning"
-printf '#!/bin/sh\nexit 0\n' > "$bin/eza"
-chmod +x "$bin/eza"
+[ "$(readlink "$test_dir/action-config/mise/conf.d/eza.toml")" = "$(readlink -f "$zsh_fixture/eza/mise.toml")" ]
+[ "$("$test_dir/action-home/.local/share/mise/shims/eza")" = 'eza installed' ]
 output="$(run_installer zsh)"
-assert_omits "$output" "$ls_warning"
-rm "$bin/eza"
-printf '#!/bin/sh\nexit 0\n' > "$test_dir/mise-eza"
-chmod +x "$test_dir/mise-eza"
-export TEST_MISE_EZA="$test_dir/mise-eza"
-output="$(run_installer zsh)"
-assert_omits "$output" "$ls_warning"
-unset TEST_MISE_EZA
-export TEST_GNU_LS=1
-output="$(run_installer zsh)"
-assert_omits "$output" "$ls_warning"
-unset TEST_GNU_LS
-printf '#!/bin/sh\nexit 0\n' > "$bin/gls"
-chmod +x "$bin/gls"
-output="$(run_installer zsh)"
-assert_omits "$output" "$ls_warning"
+export TEST_EZA_FAIL=1
+if run_installer zsh > /dev/null 2>&1; then
+  printf 'Zsh installation succeeded after eza installation failed\n' >&2
+  exit 1
+fi
+unset TEST_EZA_FAIL
 
 output="$(run_installer lazyvim)"
 assert_contains "$output" 'optionally install gdu'
