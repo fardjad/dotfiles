@@ -1,6 +1,12 @@
 # Apply macOS defaults
 
-The `macos` module does not apply system preferences automatically. Review the [script](https://github.com/fardjad/dotfiles/blob/master/macos/setup-macos.sh) before running it: it disables the application-opening quarantine dialog, disk-image verification, and Crash Reporter dialogs. It also rebuilds Launch Services registrations, makes `~/Library` and `/Volumes` visible, and uses sudo for `/Volumes`.
+Apply the repository's macOS preferences when you want them. The `macos` module does not apply system preferences automatically. Read the [script](https://github.com/fardjad/dotfiles/blob/master/macos/setup-macos.sh) and understand what each command does before running it.
+
+The script overwrites preferences for keyboard behavior, Finder, the Dock, screenshots, and other system features. It also rebuilds Launch Services registrations and makes `~/Library` and `/Volumes` visible.
+
+Review the security tradeoffs before running it: it requests that disk-image verification and the application quarantine confirmation be disabled, suppresses crash dialogs, and stops Time Machine from offering new disks for backup. It also disables Finder's warning when changing a file extension. These settings can reduce protection or hide useful warnings.
+
+The script does not stop on the first failed command, so check its output for errors and review the affected settings afterward. Existing preferences are not backed up; restore them through macOS settings or by changing the affected defaults if you do not want these choices.
 
 Apply the defaults:
 

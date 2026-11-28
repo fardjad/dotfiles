@@ -60,8 +60,8 @@ defaults write com.apple.finder FXDefaultSearchScope -string "SCcf"
 # Disable the warning when changing a file extension
 defaults write com.apple.finder FXEnableExtensionChangeWarning -bool false
 
-# Use list view in all Finder windows by default
-# Four-letter codes for the other view modes: `icnv`, `clmv`, `Flwv`
+# Use column view in Finder by default
+# Four-letter codes for other views: `icnv` (icons), `Nlsv` (list), `Flwv` (gallery)
 defaults write com.apple.finder FXPreferredViewStyle -string "clmv"
 
 # Prevent Photos.app from starting everytime a device is plugged in
@@ -82,16 +82,16 @@ defaults write com.apple.dock showhidden -bool true
 # Set Dock size
 defaults write com.apple.dock tilesize -int 48
 
-# Attach dock to the left side of the screen
+# Pin the Dock to the start of its screen edge
 defaults write com.apple.Dock pinning -string "left"
 
-# Removing duplicates in the 'Open With' menu
+# Rebuild Launch Services registrations to remove duplicate Open With entries
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -kill -r -domain local -domain system -domain user
 
 # Skip verifying disk image
 defaults write com.apple.frameworks.diskimages skip-verify true
 
-# Disable Crash Reporter
+# Disable Crash Reporter dialogs
 defaults write com.apple.CrashReporter DialogType none
 
 # Make ~/Library visible
