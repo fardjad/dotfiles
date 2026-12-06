@@ -7,6 +7,7 @@ import argparse
 import os
 import re
 import stat
+import sys
 import tempfile
 from pathlib import Path
 
@@ -131,7 +132,11 @@ def main() -> int:
         parser.error(str(error))
     if not example_path.is_file():
         parser.error(f"missing adjacent example file: {example_path}")
-    env_path = sync(example_path)
+    try:
+        env_path = sync(example_path)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     print(f"Synchronized {env_path}")
     return 0
 

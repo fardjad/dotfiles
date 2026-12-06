@@ -194,3 +194,4 @@ dist
 vim/vim.symlink/plugged
 __pycache__/
 /site/
+/.dotfiles-state/

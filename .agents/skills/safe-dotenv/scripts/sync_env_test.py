@@ -141,7 +141,8 @@ class SyncEnvTests(unittest.TestCase):
             check=False,
         )
 
-        self.assertNotEqual(0, result.returncode)
+        self.assertEqual(1, result.returncode)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
         self.assertNotIn("PRIVATE_KEY", result.stdout + result.stderr)
         self.assertNotIn("fixture-value", result.stdout + result.stderr)
         self.assertEqual(original, self.env.read_bytes())
@@ -155,7 +156,8 @@ class SyncEnvTests(unittest.TestCase):
             check=False,
         )
 
-        self.assertNotEqual(0, result.returncode)
+        self.assertEqual(1, result.returncode)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
         self.assertNotIn("fixture-value", result.stdout + result.stderr)
         self.assertNotIn("0xff", result.stdout + result.stderr)
         self.assertEqual(original, self.env.read_bytes())

@@ -1,12 +1,4 @@
 {
   "version": 2,
-  "skills": {
-    "adopt-skill": {
-      "source": "fardjad/my-skills",
-      "commit": "54a97f0912986f9d5cc7e5b40c31f906496f6650",
-      "sourceType": "github",
-      "skillPath": "skills/adopt-skill/SKILL.md",
-      "computedHash": "e0e84f8214bac69dce62fd3051eadd808cfe22aefa798f386391b399dace4b0b"
-    }
-  }
+  "skills": {}
 }

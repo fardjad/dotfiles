@@ -26,16 +26,22 @@ Removing patterns is half the job. Sterile, voiceless writing is just as obvious
 
 ### Content
 
-1. **Significance inflation** — "pivotal moment", "testament to", "evolving landscape", "setting the stage for", "indelible mark", "deeply rooted". Cut puffery, state what happened.
+1. **Significance inflation** — "pivotal moment", "testament to", "evolving landscape", "setting the stage for",
+   "indelible mark", "deeply rooted". Cut puffery, state what happened.
 2. **Notability name-dropping** — listing media outlets without context. Pick one, say what was said.
-3. **Superficial -ing phrases** — "highlighting...", "ensuring...", "reflecting...", "showcasing...", "fostering...". Delete or expand with real sources.
-4. **Promotional language** — "nestled", "vibrant", "breathtaking", "groundbreaking", "renowned", "stunning", "must-visit". Use neutral descriptions.
-5. **Vague attributions** — "Experts believe", "Industry reports suggest", "Some critics argue". Name the source or delete.
+3. **Superficial -ing phrases** — "highlighting...", "ensuring...", "reflecting...", "showcasing...", "fostering...".
+   Delete or expand with real sources.
+4. **Promotional language** — "nestled", "vibrant", "breathtaking", "groundbreaking", "renowned", "stunning",
+   "must-visit". Use neutral descriptions.
+5. **Vague attributions** — "Experts believe", "Industry reports suggest", "Some critics argue". Name the source or
+   delete.
 6. **Formulaic challenges** — "Despite challenges... continues to thrive." Replace with specific facts.
 
 ### Language
 
-7. **AI vocabulary** — Additionally, crucial, delve, enduring, enhance, fostering, garner, interplay, intricate, landscape (abstract), pivotal, showcase, tapestry (abstract), testament, underscore, vibrant. Replace with plain words.
+7. **AI vocabulary** — Additionally, crucial, delve, enduring, enhance, fostering, garner, interplay, intricate,
+   landscape (abstract), pivotal, showcase, tapestry (abstract), testament, underscore, vibrant. Replace with plain
+   words.
 8. **Copula avoidance** — "serves as", "stands as", "boasts", "features". Just say "is" or "has".
 9. **Negative parallelisms** — "It's not just X, it's Y." State the point directly.
 10. **Rule of three** — forcing ideas into groups of three. Use the natural number.
@@ -45,8 +51,10 @@ Removing patterns is half the job. Sterile, voiceless writing is just as obvious
 ### Style
 
 13. **Em dash overuse** — avoid em dashes entirely. Use periods, commas, or parentheses. Em dashes are an AI tell.
-14. **Colon overuse** — colons are fine before a list or example. Not as mid-sentence connectors. "If you're coming from traditional automation: instead of registering event handlers, you describe conditions" adds nothing with the colon.
-    Rewrite to let the point stand on its own without comparison framing. "Describing when the scheduler should fire works best as plain English." Same meaning, no crutch punctuation.
+14. **Colon overuse** — colons are fine before a list or example. Not as mid-sentence connectors. "If you're coming from
+    traditional automation: instead of registering event handlers, you describe conditions" adds nothing with the colon.
+    Rewrite to let the point stand on its own without comparison framing. "Describing when the scheduler should fire
+    works best as plain English." Same meaning, no crutch punctuation.
 15. **Boldface overuse** — don't bold every proper noun or acronym.
 16. **Inline-header lists** — "**Performance:** Performance improved..." Convert to prose.
 17. **Title case headings** — use sentence case.
@@ -61,6 +69,7 @@ Removing patterns is half the job. Sterile, voiceless writing is just as obvious
 
 ### Filler
 
-23. **Filler phrases** — "In order to" → "To". "Due to the fact that" → "Because". "It is important to note that" → delete.
+23. **Filler phrases** — "In order to" → "To". "Due to the fact that" → "Because". "It is important to note that" →
+    delete.
 24. **Excessive hedging** — "could potentially possibly be argued that it might" → "may".
 25. **Generic conclusions** — "The future looks bright." State specific plans or facts.

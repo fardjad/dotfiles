@@ -8,6 +8,8 @@ description: >-
   only says to add tests or make sure something works.
 ---
 
+<!-- skill-linter-disable: llm-prescriptive-opinions -- intentionally opinionated testing workflow -->
+
 # Test hygiene
 
 Tests exist to give a human justified confidence that the right thing was built
