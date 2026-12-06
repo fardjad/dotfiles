@@ -1,0 +1,2 @@
+[tools]
+"github:yt-dlp/yt-dlp" = { version = "latest", auto_update = true, asset_pattern = "yt-dlp", bin = "yt-dlp" }
