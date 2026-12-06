@@ -32,7 +32,8 @@ Change directory before sourcing bootstrap, which captures the module directory 
 
 Call `module_enable` after sourcing bootstrap so installing the module re-enables its shell integration. Add an executable `uninstall.sh` that reverses this module's installation steps. For a module with a managed link and mise tools:
 
-The lifecycle helpers reserve the shell's `EXIT` trap to record completed installs and uninstalls. Do not replace it in a module script. Run cleanup that needs its own `EXIT` trap in a separate subprocess.
+!!! note "Why is the `EXIT` trap reserved?"
+The lifecycle helpers use it to record successful installs and uninstalls. Do not replace their trap. Run cleanup that needs its own `EXIT` trap in a separate subprocess so the lifecycle record remains accurate.
 
 ```bash
 #!/usr/bin/env bash
@@ -50,9 +51,14 @@ Use `uninstall_brew` for the module's Brewfile and put any module-specific clean
 Make the installer executable with `chmod +x example/install.sh` and commit the executable bit. Setup installs the module manager first, then discovers other `install.sh` files at most two directory levels below the repository root. It runs each script with stdin from `/dev/null`, so installers must be noninteractive.
 Setup excludes `*.optional/install.sh`; name the directory `example.optional` to run its installer only explicitly. For a direct run, use `./example/install.sh` or `bash example/install.sh` (substituting the optional directory name when applicable).
 
-The interactive manager runs `upgrade.sh` when present, or reruns `install.sh` otherwise. Use a dedicated upgrade script when installation does not perform the intended update. It may also be run directly with Bash.
+| Operation                   | Script or behavior                                                                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard setup              | Discovers `install.sh` files up to two directory levels deep, excluding `*.optional/install.sh`.                                                    |
+| Explicit optional install   | Run the optional module's installer directly. Its top-level `*.zsh` files can still load independently of installer discovery.                      |
+| Upgrade through the manager | Runs `upgrade.sh` if present; otherwise reruns `install.sh`. Use a dedicated upgrade script when installation does not perform the intended update. |
+| Disable shell integration   | Zsh excludes directories matching `*.disable*`.                                                                                                     |
 
-Optional installer discovery does not disable shell loading: a top-level `.optional` directory's `*.zsh` files remain eligible. Zsh filters out directories matching `*.disable*`.
+The upgrade script may also be run directly with Bash.
 
 ## Select an installation source
 
@@ -98,7 +104,17 @@ Check for an existing command or directory before an imperative install and expl
 
 ## Validate and document the change
 
-Use `just --list` for repository checks. `just format-check` and `just lint` check a filtered working-tree snapshot; `just check` runs both. `just format` applies formatting, and `just fix` applies supported lint fixes before formatting. The image definition, runner, tests, and repository-specific settings are in `superlinter/`; configure exclusions and additional Zsh files in `superlinter/config.toml`.
+Use `just --list` for all repository checks. Common commands run from the repository root:
+
+| Command                    | Purpose                                                                 |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `just check`               | Run formatting and lint checks on a filtered working-tree snapshot.     |
+| `just format` / `just fix` | Apply formatting / apply supported lint fixes and formatting.           |
+| `just test`                | Run isolated test suites discovered throughout the snapshot.            |
+| `just docs-check`          | Build the documentation with strict checks.                             |
+| `just test-startup`        | Check the host Zsh startup; requires Zsh, mise, Homebrew, and antidote. |
+
+The image definition, runner, tests, and repository-specific settings are in `superlinter/`; configure exclusions and additional Zsh files in `superlinter/config.toml`.
 
 The Super-Linter-based image formats Markdown, JSON, JSONC, YAML, shell, Python, Lua, and TOML. Linting includes ShellCheck, native Zsh syntax, Ruff, luacheck, JSON and JSONC validation, markdownlint, yamllint, actionlint, offline zizmor, Hadolint, conflict-marker and executable-bit checks, Gitleaks, codespell, and TOML syntax validation.
 Gitleaks scans the snapshot, not Git history or excluded files; zizmor skips online-only audits. Lint findings and spelling suggestions are not all automatically fixable. `shfmt` does not support every valid Zsh construct and may reject a file that passes `zsh -n`.

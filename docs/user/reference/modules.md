@@ -28,6 +28,7 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 ## Command-line tools
 
 - [bat](modules/bat.md)
+- [bitwarden-cli](modules/bitwarden-cli.md)
 - [brew-cu](modules/brew-cu.md)
 - [coreutils](modules/coreutils.md)
 - [eza](modules/eza.md)
@@ -38,11 +39,14 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 - [k9s](modules/k9s.md)
 - [lazygit](modules/lazygit.md)
 - [mdfried](modules/mdfried.md)
+- [playwright-cli](modules/playwright-cli.md)
 - [ripgrep](modules/ripgrep.md)
 - [rtk](modules/rtk.md)
 - [sfw](modules/sfw.md)
 - [tailscale](modules/tailscale.md)
 - [tlrc](modules/tlrc.md)
+- [tree-sitter-cli](modules/tree-sitter-cli.md)
+- [yt-dlp](modules/yt-dlp.md)
 
 ## Development environments
 

@@ -1,6 +1,13 @@
 # Install the dotfiles
 
-These dotfiles support macOS, Ubuntu, WSL, and Codespaces. The shell configuration uses Zsh.
+Set up a Zsh-based shell and the tools you want on macOS, Ubuntu, WSL, or Codespaces.
+
+| Goal                         | Start here                                                    |
+| ---------------------------- | ------------------------------------------------------------- |
+| Choose modules interactively | [Manage modules interactively](#manage-modules-interactively) |
+| Install the standard set     | [Install the standard modules](#install-the-standard-modules) |
+| Install specific modules     | [Install selected modules](#install-selected-modules)         |
+| Remove a module              | [Uninstall a module](#uninstall-a-module)                     |
 
 ## Prerequisites
 
@@ -69,17 +76,21 @@ Run the module's uninstaller, replacing `nodejs` with the module directory you w
 ~/.dotfiles/nodejs/uninstall.sh
 ```
 
-Uninstallers remove the module's declared tools and apps, even if they were installed before the dotfiles. Review the module's contents first; other projects may use the same tools or versions. Shared dependency modules are not uninstalled automatically.
-The scripts leave `.backup` files and user data in place, but Homebrew cask uninstallers may remove app data or system files and request administrator privileges. Restore a backup manually if you need it.
+Review the module before uninstalling it. Other projects may use the same tools or versions, even if they were installed before the dotfiles.
 
-For mise tools, uninstall requires the module's managed configuration link and removes the selected installed versions. If the link is missing or user-managed, the tools are left alone. A Homebrew package declared by another enabled module is kept until the other module is uninstalled, even if that module was never installed.
-Older versions can remain, including older Homebrew formula versions. Check the output for anything left behind.
+| Item                        | What to expect                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Declared tools and apps     | The uninstaller can remove declared tools and apps even if they were installed before the dotfiles. Shared dependency modules are not uninstalled automatically.                     |
+| Mise tools                  | The module's managed configuration link must exist. Selected installed versions are removed; older versions can remain.                                                              |
+| Homebrew packages           | A package declared by another enabled module is kept. Older formula versions can remain. Cask uninstallers may remove app data or system files and request administrator privileges. |
+| Configuration and user data | Managed links are removed. `.backup` files and user data are kept; restore a backup manually if needed.                                                                              |
+| Shell integration           | Disabled for new Zsh sessions. Restart the terminal to apply the change, or rerun `install.sh` to enable it again.                                                                   |
+| System preferences          | Not undone. The [Zsh uninstaller](../reference/modules/zsh.md) switches a Homebrew Zsh login shell to a system shell before removal.                                                 |
 
-The module's shell integration is disabled for new Zsh sessions. Restart the terminal to apply that change. To enable the module again, rerun its `install.sh`. Uninstallers can be run more than once.
+Uninstallers can be run more than once. Read their output for items left for manual review, such as [Jcode](../reference/modules/jcode.md) builds and [Herdr](../reference/modules/herdr.md) plugins.
 
-Uninstalling does not undo system preferences. The Zsh uninstaller switches a Homebrew Zsh login shell to a system shell before removing it. Other login shells are left unchanged. See the [Zsh reference](../reference/modules/zsh.md) for requirements and recovery.
-
-Some installations cannot be identified safely. The uninstaller reports anything it leaves for manual review. For example, [Jcode](../reference/modules/jcode.md) builds and [Herdr](../reference/modules/herdr.md) plugins are preserved.
+!!! note "Why might a tool remain installed?"
+The uninstaller leaves mise tools alone if the module's configuration link is missing or user-managed. It also keeps packages used by another enabled module. These checks protect installations whose ownership is unclear.
 
 ## User actions
 

@@ -24,14 +24,15 @@ The generated site is written to `site/`. Links to repository files outside `doc
 
 ## Review documentation
 
-Build the site, then start the local review server:
+1. Build the site and start the local review server:
 
-```bash
-uvx --refresh zensical build --clean --strict
-just docs-review
-```
+   ```bash
+   uvx --refresh zensical build --clean --strict
+   just docs-review
+   ```
 
-Open the printed address in your browser. Select text in a page and add a comment in the review panel, or leave a comment on the whole page. The panel lists comments from all pages and lets you navigate to, edit, or remove them. Rebuild the site to see documentation changes.
+2. Open the printed address. Select text and add a comment, or comment on the whole page.
+3. Use the review panel to navigate to, edit, or remove comments. Rebuild the site to see documentation changes.
 
 Comments are saved in `.agents/skills/artifact-review/review-data/notes.json`, not sent to the published site. The file is ignored by Git and persists when the server stops. Tell your coding assistant to address the review comments. Review them before sharing the file: it may contain private text.
 
