@@ -5,6 +5,7 @@ set -e
 cd "$(dirname "$0")"
 source "../script/bootstrap.bash"
 module_enable
+bash ../tree-sitter-cli/install.sh
 mise_install_module
 
 if ! check_command python && ! check_command python3; then

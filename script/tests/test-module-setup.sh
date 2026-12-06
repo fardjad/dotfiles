@@ -109,6 +109,7 @@ home="$test_dir/lazyvim"
 mkdir -p "$home/.local/share/nvim"
 HOME="$home" bash "$repo_dir/lazyvim/install.sh"
 [ "$(readlink "$home/.config/nvim")" = "$repo_dir/lazyvim/config.symlink" ]
+[ "$(readlink "$home/.config/mise/conf.d/tree-sitter-cli.toml")" = "$repo_dir/tree-sitter-cli/mise.toml" ]
 [ -d "$home/.local/share/nvim" ]
 
 # Existing configurations, including dangling links, must be left alone.
@@ -117,6 +118,7 @@ mkdir -p "$home/.config/nvim"
 printf 'keep\n' > "$home/.config/nvim/init.lua"
 HOME="$home" bash "$repo_dir/lazyvim/install.sh"
 [ "$(cat "$home/.config/nvim/init.lua")" = 'keep' ]
+[ "$(readlink "$home/.config/mise/conf.d/tree-sitter-cli.toml")" = "$repo_dir/tree-sitter-cli/mise.toml" ]
 home="$test_dir/lazyvim-dangling"
 mkdir -p "$home/.config"
 ln -s missing "$home/.config/nvim"
