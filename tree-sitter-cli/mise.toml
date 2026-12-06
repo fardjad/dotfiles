@@ -1,0 +1,2 @@
+[tools]
+"github:tree-sitter/tree-sitter" = { version = "latest", auto_update = true, asset_pattern = 'tree-sitter-{{os(macos="macos")}}-{{arch(x64="x64", arm64="arm64")}}.gz', bin = "tree-sitter" }
