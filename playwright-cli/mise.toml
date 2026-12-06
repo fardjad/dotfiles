@@ -1,0 +1,2 @@
+[tools]
+"npm:@playwright/cli" = { version = "latest", auto_update = true }
