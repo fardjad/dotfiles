@@ -10,6 +10,7 @@ When asked to address artifact review comments, use the project-local `artifact-
 
 ## User documentation
 
+- Keep documentation up to date across all applicable Diátaxis dimensions (tutorials, how-to guides, reference, and explanation) in both `docs/user/` and `docs/maintainers/` with every change that affects behavior, workflows, or structure.
 - Lead with the outcome and value to the user, not the implementation of a script.
 - Describe applications and tools briefly and link to their official sites.
 - Do not describe internal installation methods or package-manager choices in user documentation. Include prerequisites, significant effects, and commands users must run.
