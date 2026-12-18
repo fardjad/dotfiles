@@ -84,6 +84,6 @@ Then run `just work-secrets-import` and commit `manifest.toml` and `example.age`
    mcpproxy auth login --server=<name>
    ```
 
-   MCP servers that authenticate through AWS SSO appear as `Error` instead. Run `aws sso login --sso-session <session>` and restart the server. See [Recovering expired AWS SSO sessions](../reference/modules/mcpproxy.md#recovering-expired-aws-sso-sessions) for details.
+   MCP servers that authenticate through AWS SSO appear as `Error` instead. Run `aws sso login --sso-session <session>` and restart the server. See [Recovering expired AWS SSO sessions](../reference/modules/macos-work.optional.md#recovering-expired-aws-sso-sessions) for details.
 
 When run via `install.sh`, missing `age` or `~/.config/age/keys.txt` skips decryption without failing. Set `AGE_KEY_FILE=/path/to/keys.txt` to use a different key path.

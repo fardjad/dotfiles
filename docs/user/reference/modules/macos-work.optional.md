@@ -25,3 +25,22 @@ The installer also:
 
 - Applies encrypted work secrets (such as `~/.aws/config` and work MCP servers for [mcpproxy](mcpproxy.md)) when `~/.config/age/keys.txt` is present. See [Manage encrypted work secrets](../../how-to/manage-work-secrets.md).
 - Updates installed AWS Agent Toolkit skills in the universal `~/.agents/skills/` directory when `aws` is available.
+
+## Recovering expired AWS SSO sessions
+
+Work MCP servers registered with [mcpproxy](mcpproxy.md) can authenticate through the AWS CLI SSO cache instead of [mcpproxy's OAuth flow](mcpproxy.md#authentication). When that SSO session expires, `mcpproxy upstream list` reports `Error` for the server rather than `Sign-in required`, and `mcpproxy auth login` does not fix it.
+
+Check the server logs for the cause:
+
+```sh
+mcpproxy upstream logs <name>
+```
+
+Messages such as `Token has expired and refresh failed` or `InvalidGrantException` mean the AWS session needs a fresh sign-in. Refresh it, then restart the server so it picks up the new credentials:
+
+```sh
+aws sso login --sso-session <session>
+mcpproxy upstream restart <name>
+```
+
+Run `mcpproxy upstream list` again to confirm the server is connected. The SSO sessions live in `~/.aws/config`, which the module supplies through [encrypted work secrets](../../how-to/manage-work-secrets.md).
