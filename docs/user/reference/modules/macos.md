@@ -7,6 +7,7 @@ The module includes:
 - [Homebrew Autoupdate](https://github.com/DomT4/homebrew-autoupdate), for scheduling Homebrew updates, and [pinentry-mac](https://github.com/GPGTools/pinentry), a macOS passphrase prompt used by autoupdate.
 - [AppCleaner](https://freemacsoft.net/appcleaner/), an app uninstaller.
 - [calibre](https://calibre-ebook.com/), an ebook manager and reader.
+- [Espanso](https://espanso.org/), a text expander.
 - [JetBrains Mono Nerd Font](https://www.nerdfonts.com/), a programming font with additional glyphs.
 - [Firefox Developer Edition](https://www.mozilla.org/firefox/developer/), a browser for web development.
 - [GitHub Desktop](https://desktop.github.com/), a graphical Git client.
