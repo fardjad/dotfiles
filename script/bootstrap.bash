@@ -217,7 +217,7 @@ mise_install_module() {
 
   mkdir -p "$mise_conf_d"
 
-  local config_link="$mise_conf_d/$module_name.toml"
+  local config_link="$mise_conf_d/${module_name//./-}.toml"
   if [ -e "$config_link" ] || [ -L "$config_link" ]; then
     if [ -L "$config_link" ] && [ "$(readlink -f "$config_link")" = "$module_dir/mise.toml" ]; then
       info "mise config already linked: $config_link"
@@ -432,7 +432,7 @@ shared_mise_tool() {
     [ -f "$manifest" ] || continue
     [ "$manifest" != "$MODULE_DIR/mise.toml" ] || continue
     other_name="$(basename "$(dirname "$manifest")")"
-    other_link="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d/$other_name.toml"
+    other_link="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d/${other_name//./-}.toml"
     if ! managed_link_matches "$manifest" "$other_link"; then
       continue
     fi
@@ -449,7 +449,7 @@ uninstall_mise() (
   local config_link manifest tmp tools rows line tool version rest shared_status result=0 env_name status seen_tools=''
   manifest="$MODULE_DIR/mise.toml"
   [ -f "$manifest" ] || return 0
-  config_link="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d/$module_name.toml"
+  config_link="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/conf.d/${module_name//./-}.toml"
   if [ ! -e "$config_link" ] && [ ! -L "$config_link" ]; then
     printf 'No managed mise link at %s; preserving tools whose ownership cannot be established.\n' "$config_link"
     return 0
