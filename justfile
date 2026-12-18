@@ -42,6 +42,18 @@ docs-review:
 install-hooks:
     git config --local core.hooksPath .githooks
 
+# Show differences between encrypted work secrets in the repo and local files.
+work-secrets-diff:
+    python3 macos-work.optional/sync-secrets.py diff
+
+# Import local work secrets into macos-work.optional/secrets/*.age (encrypts changed files).
+work-secrets-import:
+    python3 macos-work.optional/sync-secrets.py import
+
+# Apply encrypted work secrets from the repo to local paths and run post-decrypt hooks.
+work-secrets-apply:
+    python3 macos-work.optional/sync-secrets.py apply
+
 [private]
 _super-linter mode:
     @python3 superlinter/super-linter.py {{quote(mode)}}

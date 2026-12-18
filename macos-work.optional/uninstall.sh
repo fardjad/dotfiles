@@ -13,3 +13,4 @@ if ! is_mac; then
 fi
 
 uninstall_brew
+uninstall_mise
