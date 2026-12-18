@@ -27,6 +27,8 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 
 ## Command-line tools
 
+- [actionlint](modules/actionlint.md)
+- [age](modules/age.md)
 - [bat](modules/bat.md)
 - [bitwarden-cli](modules/bitwarden-cli.md)
 - [brew-cu](modules/brew-cu.md)
@@ -44,14 +46,19 @@ See [installation and uninstallation](../how-to/install.md) and [module configur
 - [rtk](modules/rtk.md)
 - [sfw](modules/sfw.md)
 - [tailscale](modules/tailscale.md)
+- [terraform](modules/terraform.md)
 - [tlrc](modules/tlrc.md)
+- [tree](modules/tree.md)
 - [tree-sitter-cli](modules/tree-sitter-cli.md)
+- [watch](modules/watch.md)
 - [yt-dlp](modules/yt-dlp.md)
 
 ## Development environments
 
 - [jcode](modules/jcode.md)
+- [mcpproxy](modules/mcpproxy.md)
 - [omp](modules/omp.md)
+- [opencode](modules/opencode.md)
 - [lazyvim](modules/lazyvim.md)
 - [docker](modules/docker.md)
 - [k8s](modules/k8s.md)
