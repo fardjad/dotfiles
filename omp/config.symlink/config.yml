@@ -28,7 +28,7 @@ modelRoles:
   slow: openrouter/openai/gpt-6.2-sol
   plan: "@slow"
   judge: lm-studio/clef-flash@q8_0
-  default: openrouter/openai/gpt-6.1-terra
+  default: openrouter/google/gemini-4-neon
 retry:
   fallbackChains:
     judge: []
