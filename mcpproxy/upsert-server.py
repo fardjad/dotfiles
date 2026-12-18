@@ -16,12 +16,17 @@ DEFAULT_CONFIG_PATH = pathlib.Path.home() / ".mcpproxy" / "mcp_config.json"
 DEFAULT_CONFIG = {
     "listen": "127.0.0.1:41808",
     "mcpServers": [],
+    "telemetry": {"enabled": False},
 }
 
 
 def load_config(path: pathlib.Path) -> dict:
     if not path.exists():
-        return {"listen": DEFAULT_CONFIG["listen"], "mcpServers": []}
+        return {
+            "listen": DEFAULT_CONFIG["listen"],
+            "mcpServers": [],
+            "telemetry": {"enabled": False},
+        }
     with path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
     if not isinstance(data, dict):
@@ -93,6 +98,21 @@ def approve_server(name: str) -> None:
         print(f"approve skipped {name} ({detail})")
 
 
+def sync_profiles(config_path: pathlib.Path) -> None:
+    helper = pathlib.Path(__file__).resolve().parent / "sync-profiles.py"
+    if not helper.exists():
+        return
+    proc = subprocess.run(
+        [sys.executable, str(helper), "--config", str(config_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = (proc.stdout or proc.stderr).strip()
+    if output:
+        print(output)
+
+
 def remove_server(config: dict, name: str) -> str:
     before = len(config["mcpServers"])
     config["mcpServers"] = [
@@ -137,6 +157,7 @@ def main() -> int:
         status = remove_server(config, args.remove)
         if status == "removed":
             save_config(args.config, config)
+            sync_profiles(args.config)
         print(f"{status} {args.remove}")
         return 0
 
@@ -165,6 +186,9 @@ def main() -> int:
     if auto_approve:
         for name in names:
             approve_server(name)
+
+    if changed:
+        sync_profiles(args.config)
     return 0
 
 

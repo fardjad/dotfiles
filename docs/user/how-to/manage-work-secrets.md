@@ -52,7 +52,7 @@ Use the `just` recipes (or `python3 macos-work.optional/sync-secrets.py` directl
   just work-secrets-apply
   ```
 
-  This writes each manifest entry to its `local` path with the configured permissions and runs any `post_decrypt` hook (for example, upserting work MCP servers into `~/.mcpproxy/mcp_config.json`).
+  This writes each manifest entry to its `local` path with the configured permissions and runs any `post_decrypt` hook (for example, upserting work MCP servers into `~/.mcpproxy/mcp_config.json` and syncing the `readonly` and `full` MCPProxy profiles).
 
 ## Add another encrypted file
 

@@ -100,6 +100,7 @@ Use the actions that apply to the modules and features you want.
 
 - Check the setup output for errors and restart your terminal. If setup reports a Homebrew problem, run `brew doctor` and review its advice.
 - For [LazyVim](../reference/modules/lazyvim.md), make Python available before starting Neovim. A Nerd Font and the `gdu` disk-usage tool are optional.
+- For [MCPProxy](../reference/modules/mcpproxy.md), restart any running AI coding harnesses once so they pick up their per-client `readonly` credentials. Use `mcp-mode full` / `mcp-mode readonly` to switch access live without reconnecting.
 
 ### When needed
 

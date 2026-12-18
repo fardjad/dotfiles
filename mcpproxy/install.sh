@@ -10,7 +10,6 @@ mise_install_module
 
 python3 ./upsert-server.py --init
 python3 ./upsert-server.py --file ./servers.json
-python3 ./register-clients.py
 
 MISE_SHIMS_DIR="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
 MCPPROXY_BIN="$MISE_SHIMS_DIR/mcpproxy"
@@ -37,6 +36,8 @@ if is_mac; then
   <dict>
     <key>PATH</key>
     <string>${MISE_SHIMS_DIR}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>MCPPROXY_TELEMETRY</key>
+    <string>false</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>
@@ -67,6 +68,7 @@ After=network.target
 [Service]
 ExecStart=${MCPPROXY_BIN} serve
 Environment=PATH=${MISE_SHIMS_DIR}:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin
+Environment=MCPPROXY_TELEMETRY=false
 Restart=on-failure
 RestartSec=3
 
@@ -78,3 +80,6 @@ EOF
   systemctl --user enable --now mcpproxy.service
   info "Started systemd user service mcpproxy.service"
 fi
+
+python3 ./sync-profiles.py
+python3 ./register-clients.py

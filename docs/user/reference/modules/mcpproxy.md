@@ -9,25 +9,71 @@ Installing this module starts `mcpproxy serve` automatically at login:
 - **macOS:** user LaunchAgent at `~/Library/LaunchAgents/com.mcpproxy.serve.plist`, with logs in `~/.mcpproxy/launchd.stdout.log` and `~/.mcpproxy/launchd.stderr.log`.
 - **Linux:** user systemd unit at `~/.config/systemd/user/mcpproxy.service` (when `systemctl --user` is available).
 
+Anonymous telemetry is disabled by default across the background service (`MCPPROXY_TELEMETRY=false`), new `~/.mcpproxy/mcp_config.json` files (`telemetry.enabled: false`), and interactive shells (`mcpproxy/init.zsh`).
+
 Uninstalling the module stops and removes the service.
+
+## Profiles and access modes
+
+Two profiles are declared in `mcpproxy/profiles.json` and synced automatically on install and whenever upstream servers are added or removed:
+
+| Profile | Access | Details |
+| --- | --- | --- |
+| `readonly` | Read-only | All configured servers, capped at `read` tier, `code_execution` disabled |
+| `full` | Unrestricted | All configured servers, no tier cap |
+
+Unauthenticated callers are also confined to `readonly` (`anonymous_profile`).
+
+To sync profiles manually after editing `mcpproxy/profiles.json`:
+
+```sh
+python3 ~/.dotfiles/mcpproxy/sync-profiles.py
+```
+
+### Switching modes without reconnecting
+
+Each registered harness gets its own MCPProxy client credential bound to `readonly` by default. Use the `mcp-mode` shell command (from `mcpproxy/init.zsh`) to switch one or all harnesses between `readonly` and `full` live—changes take effect on the next tool call without editing client configs or reconnecting:
+
+| Command | Effect |
+| --- | --- |
+| `mcp-mode status` | Show all clients and their active profile bindings |
+| `mcp-mode full` | Switch all bound clients to `full` |
+| `mcp-mode readonly` | Switch all bound clients back to `readonly` |
+| `mcp-mode full <client-id>` | Switch one client (e.g. `omp`, `claude-code`, `claude-desktop`, `opencode`) |
+| `mcp-mode reset [harness]` | Revoke credentials, remove config entries, and reconnect cleanly (defaults to all) |
+| `mcp-mode clear-sessions` | Clear session/activity history and stale `other` client rows from `~/.mcpproxy/config.db` (preserves OAuth tokens, tool approvals, profiles, and active credentials) |
+
+You can also switch client profiles from the Web UI (`http://127.0.0.1:41808/ui/` → **Clients**).
 
 ## Client registration
 
-The installer registers `mcpproxy` (`http://127.0.0.1:41808/mcp/`) in each detected AI coding harness using `mcpproxy/register-clients.py`:
+The installer registers `mcpproxy` (`http://127.0.0.1:41808/mcp/`) in each detected AI coding harness with a locked per-client credential bound to `readonly`:
 
-- **Claude Code** (`~/.claude.json`) — also inherited automatically by **jcode**
-- **Claude Desktop** (`~/Library/Application Support/Claude/claude_desktop_config.json`, via `mcp-remote`)
-- **OpenCode** (`~/.config/opencode/opencode.json`)
-- **omp** (`~/.omp/agent/mcp.json`)
+| Harness | Client ID | Config file |
+| --- | --- | --- |
+| **Claude Code** (also inherited by **jcode**) | `claude-code` | `~/.claude.json` |
+| **Claude Desktop** (via `mcp-remote`) | `claude-desktop` | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| **OpenCode** | `opencode` | `~/.config/opencode/opencode.jsonc` |
+| **omp** | `omp` | `~/.omp/agent/mcp.json` |
 
-To re-run client registration manually or target a specific client:
+To register, reset, or remove harnesses manually:
 
 ```sh
+# Register all detected harnesses (preserves existing credentials)
 python3 ~/.dotfiles/mcpproxy/register-clients.py
+
+# Target a specific harness or initial profile
 python3 ~/.dotfiles/mcpproxy/register-clients.py --client omp --force
+python3 ~/.dotfiles/mcpproxy/register-clients.py --client claude --profile full
+
+# Revoke credentials and reconnect cleanly
+python3 ~/.dotfiles/mcpproxy/register-clients.py --reset
+
+# Remove entries and revoke credentials
+python3 ~/.dotfiles/mcpproxy/register-clients.py --remove
 ```
 
-Uninstalling the module removes `mcpproxy` from those client configs.
+Restart an active harness once after initial registration or `--reset` so it picks up the new `X-API-Key` header. Uninstalling the module removes `mcpproxy` from those client configs and revokes their credentials.
 
 ## Managing upstream servers
 

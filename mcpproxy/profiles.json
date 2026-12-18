@@ -1,0 +1,16 @@
+[
+  {
+    "name": "readonly",
+    "title": "Read-only",
+    "description": "Read-only access to all configured MCP servers",
+    "servers": "*",
+    "max_tier": "read",
+    "code_execution": "off"
+  },
+  {
+    "name": "full",
+    "title": "Full Access",
+    "description": "Unrestricted access to all configured MCP servers",
+    "servers": "*"
+  }
+]
