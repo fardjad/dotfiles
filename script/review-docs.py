@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Serve the built documentation with a local-only annotation interface."""
 
+import argparse
 import json
 import mimetypes
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -314,19 +318,91 @@ class ReviewHandler(BaseHTTPRequestHandler):
         self.respond(200, body, content_type)
 
 
+WATCH_PATHS = [
+    DOCS,
+    ROOT / "zensical.toml",
+    ROOT / "herdr" / "README.md",
+    ROOT / "lazyvim" / "customizations.md",
+]
+
+
+def build_command(clean=False):
+    args = ["build", "--clean"] if clean else ["build"]
+    if shutil.which("zensical"):
+        return ["zensical", *args]
+    if shutil.which("uvx"):
+        return ["uvx", "zensical", *args]
+    return None
+
+
+def rebuild_site(clean=False):
+    cmd = build_command(clean=clean)
+    if cmd is None:
+        print("Watch: neither 'zensical' nor 'uvx' found on PATH; skipping rebuild.", flush=True)
+        return False
+    print("Rebuilding documentation...", flush=True)
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode == 0:
+        print("Documentation rebuilt.", flush=True)
+        return True
+    print(f"Rebuild failed (exit {result.returncode}):\n{result.stderr or result.stdout}", flush=True)
+    return False
+
+
+def snapshot_mtimes():
+    state = {}
+    for target in WATCH_PATHS:
+        if target.is_file():
+            try:
+                state[target] = target.stat().st_mtime_ns
+            except OSError:
+                pass
+        elif target.is_dir():
+            for path in target.rglob("*"):
+                if path.is_file():
+                    try:
+                        state[path] = path.stat().st_mtime_ns
+                    except OSError:
+                        pass
+    return state
+
+
+def watch_loop(stop_event):
+    previous = snapshot_mtimes()
+    while not stop_event.wait(1.0):
+        current = snapshot_mtimes()
+        if current != previous:
+            previous = current
+            rebuild_site(clean=True)
+
+
 def main():
-    if not SITE.is_dir():
-        raise SystemExit(f"Built documentation not found at {SITE}; build the site first.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-watch", action="store_true", help="Serve without watching for source changes")
+    args = parser.parse_args()
+
+    if not args.no_watch or not SITE.is_dir():
+        if not rebuild_site(clean=True) and not SITE.is_dir():
+            raise SystemExit(f"Built documentation not found at {SITE}; build the site first.")
+
+    stop_event = threading.Event()
+    if not args.no_watch:
+        watcher = threading.Thread(target=watch_loop, args=(stop_event,), daemon=True)
+        watcher.start()
+
     try:
         server = HTTPServer((HOST, PORT), ReviewHandler)
     except OSError as error:
+        stop_event.set()
         raise SystemExit(f"Cannot start review server on {HOST}:{PORT}: {error}") from error
-    print(f"Review documentation at http://{HOST}:{PORT}/", flush=True)
+    mode = " (watching for changes)" if not args.no_watch else ""
+    print(f"Review documentation at http://{HOST}:{PORT}/{mode}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        stop_event.set()
         server.server_close()
 
 
