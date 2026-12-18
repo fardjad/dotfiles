@@ -109,6 +109,25 @@ mcpproxy auth login --server=<name>
 
 Tokens are persisted by `mcpproxy` across restarts.
 
+### Recovering expired AWS SSO sessions
+
+Some upstream servers authenticate through the [AWS CLI](https://aws.amazon.com/cli/) SSO cache instead of mcpproxy's OAuth flow. When that SSO session expires, `mcpproxy upstream list` reports `Error` for the server rather than `Sign-in required`, and `mcpproxy auth login` does not fix it.
+
+Check the server logs for the cause:
+
+```sh
+mcpproxy upstream logs <name>
+```
+
+Messages such as `Token has expired and refresh failed` or `InvalidGrantException` mean the AWS session needs a fresh sign-in. Refresh it, then restart the server so it picks up the new credentials:
+
+```sh
+aws sso login --sso-session <session>
+mcpproxy upstream restart <name>
+```
+
+Run `mcpproxy upstream list` again to confirm the server is connected.
+
 ## Tool approval
 
 After a server connects and discovers tools (or when an upstream tool definition changes), `mcpproxy` may hold newly discovered or changed tools (`pending held`) until you review them.
